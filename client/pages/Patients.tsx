@@ -320,11 +320,11 @@ export default function Patients() {
               <div className="flex justify-end gap-2">
                 <Button
                   variant="outline"
-                  onClick={() => setIsAddModalOpen(false)}
+                  onClick={resetModal}
                 >
                   Batal
                 </Button>
-                <Button onClick={() => setIsAddModalOpen(false)}>
+                <Button onClick={resetModal}>
                   Simpan Pasien
                 </Button>
               </div>
