@@ -86,6 +86,7 @@ const patientsData = [
     lastVisit: "2024-01-14",
     status: "Selesai",
     examinations: ["CT Scan", "Lab Urine"],
+    photo: "/patient-photos/p002.jpg",
   },
   {
     id: "P003",
@@ -97,6 +98,7 @@ const patientsData = [
     lastVisit: "2024-01-13",
     status: "Menunggu",
     examinations: ["MRI"],
+    photo: null,
   },
   {
     id: "P004",
@@ -108,6 +110,7 @@ const patientsData = [
     lastVisit: "2024-01-12",
     status: "Aktif",
     examinations: ["Rontgen Tulang", "Lab Darah"],
+    photo: "/patient-photos/p004.jpg",
   },
 ];
 
