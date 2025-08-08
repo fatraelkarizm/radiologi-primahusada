@@ -473,7 +473,37 @@ export default function Patients() {
                 Informasi lengkap dan riwayat pemeriksaan pasien
               </DialogDescription>
             </DialogHeader>
-            <div className="grid grid-cols-2 gap-6 py-4">
+            <div className="grid grid-cols-3 gap-6 py-4">
+              <div className="space-y-4">
+                {/* Patient Photo */}
+                <div>
+                  <h3 className="font-semibold mb-2">Foto Pasien</h3>
+                  <div className="w-full">
+                    {selectedPatient.photo ? (
+                      <div className="relative">
+                        <img
+                          src={selectedPatient.photo}
+                          alt={`Foto ${selectedPatient.name}`}
+                          className="w-full aspect-square object-cover rounded-lg border"
+                          onError={(e) => {
+                            (e.target as HTMLImageElement).style.display = 'none';
+                            (e.target as HTMLImageElement).nextElementSibling!.style.display = 'flex';
+                          }}
+                        />
+                        <div className="hidden w-full aspect-square bg-muted rounded-lg border items-center justify-center flex-col">
+                          <User className="w-12 h-12 text-muted-foreground mb-2" />
+                          <p className="text-sm text-muted-foreground">Foto tidak tersedia</p>
+                        </div>
+                      </div>
+                    ) : (
+                      <div className="w-full aspect-square bg-muted rounded-lg border flex items-center justify-center flex-col">
+                        <User className="w-12 h-12 text-muted-foreground mb-2" />
+                        <p className="text-sm text-muted-foreground">Foto tidak tersedia</p>
+                      </div>
+                    )}
+                  </div>
+                </div>
+              </div>
               <div className="space-y-4">
                 <div>
                   <h3 className="font-semibold mb-2">Informasi Pribadi</h3>
