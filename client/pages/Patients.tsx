@@ -56,6 +56,10 @@ import {
   Phone,
   MapPin,
   Printer,
+  Upload,
+  Camera,
+  X,
+  FileImage,
 } from "lucide-react";
 
 // Sample patient data
