@@ -104,3 +104,38 @@
     @apply bg-background text-foreground;
   }
 }
+
+/* Print styles */
+@media print {
+  @page {
+    margin: 1cm;
+  }
+
+  body {
+    -webkit-print-color-adjust: exact;
+    color-adjust: exact;
+  }
+
+  .sidebar, .top-bar, .no-print {
+    display: none !important;
+  }
+
+  .print-area {
+    max-width: none !important;
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+
+  .card {
+    break-inside: avoid;
+    margin-bottom: 1rem;
+  }
+
+  .table {
+    font-size: 10px;
+  }
+
+  .chart-container {
+    height: 200px !important;
+  }
+}
