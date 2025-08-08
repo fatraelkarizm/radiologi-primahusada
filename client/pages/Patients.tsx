@@ -285,16 +285,23 @@ export default function Patients() {
                           </Button>
                         </div>
                         <div className="text-center">
-                          <p className="text-sm font-medium">{patientImage?.name}</p>
+                          <p className="text-sm font-medium">
+                            {patientImage?.name}
+                          </p>
                           <p className="text-xs text-muted-foreground">
-                            {patientImage ? (patientImage.size / (1024 * 1024)).toFixed(2) : 0} MB
+                            {patientImage
+                              ? (patientImage.size / (1024 * 1024)).toFixed(2)
+                              : 0}{" "}
+                            MB
                           </p>
                         </div>
                       </div>
                     ) : (
                       <div className="text-center py-6">
                         <Camera className="w-12 h-12 mx-auto mb-3 text-muted-foreground" />
-                        <p className="text-sm font-medium mb-1">Upload Foto Pasien</p>
+                        <p className="text-sm font-medium mb-1">
+                          Upload Foto Pasien
+                        </p>
                         <p className="text-xs text-muted-foreground mb-3">
                           Untuk keperluan identifikasi dan cetak kartu pasien
                         </p>
@@ -322,15 +329,10 @@ export default function Patients() {
                 </div>
               </div>
               <div className="flex justify-end gap-2">
-                <Button
-                  variant="outline"
-                  onClick={resetModal}
-                >
+                <Button variant="outline" onClick={resetModal}>
                   Batal
                 </Button>
-                <Button onClick={resetModal}>
-                  Simpan Pasien
-                </Button>
+                <Button onClick={resetModal}>Simpan Pasien</Button>
               </div>
             </DialogContent>
           </Dialog>
@@ -486,19 +488,26 @@ export default function Patients() {
                           alt={`Foto ${selectedPatient.name}`}
                           className="w-full aspect-square object-cover rounded-lg border"
                           onError={(e) => {
-                            (e.target as HTMLImageElement).style.display = 'none';
-                            (e.target as HTMLImageElement).nextElementSibling!.style.display = 'flex';
+                            (e.target as HTMLImageElement).style.display =
+                              "none";
+                            (
+                              e.target as HTMLImageElement
+                            ).nextElementSibling!.style.display = "flex";
                           }}
                         />
                         <div className="hidden w-full aspect-square bg-muted rounded-lg border items-center justify-center flex-col">
                           <User className="w-12 h-12 text-muted-foreground mb-2" />
-                          <p className="text-sm text-muted-foreground">Foto tidak tersedia</p>
+                          <p className="text-sm text-muted-foreground">
+                            Foto tidak tersedia
+                          </p>
                         </div>
                       </div>
                     ) : (
                       <div className="w-full aspect-square bg-muted rounded-lg border flex items-center justify-center flex-col">
                         <User className="w-12 h-12 text-muted-foreground mb-2" />
-                        <p className="text-sm text-muted-foreground">Foto tidak tersedia</p>
+                        <p className="text-sm text-muted-foreground">
+                          Foto tidak tersedia
+                        </p>
                       </div>
                     )}
                   </div>
