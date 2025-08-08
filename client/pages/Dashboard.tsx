@@ -1,4 +1,10 @@
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -89,7 +95,9 @@ export default function Dashboard() {
       {/* Header */}
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-3xl font-bold text-foreground">Dashboard Radiologi</h1>
+          <h1 className="text-3xl font-bold text-foreground">
+            Dashboard Radiologi
+          </h1>
           <p className="text-muted-foreground">
             Selamat datang di sistem manajemen radiologi
           </p>
@@ -111,7 +119,9 @@ export default function Dashboard() {
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Total Pasien Hari Ini</CardTitle>
+            <CardTitle className="text-sm font-medium">
+              Total Pasien Hari Ini
+            </CardTitle>
             <Users className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
@@ -125,7 +135,9 @@ export default function Dashboard() {
 
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Pemeriksaan Rontgen</CardTitle>
+            <CardTitle className="text-sm font-medium">
+              Pemeriksaan Rontgen
+            </CardTitle>
             <Camera className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
@@ -139,7 +151,9 @@ export default function Dashboard() {
 
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Tes Laboratorium</CardTitle>
+            <CardTitle className="text-sm font-medium">
+              Tes Laboratorium
+            </CardTitle>
             <FlaskConical className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
@@ -159,8 +173,7 @@ export default function Dashboard() {
           <CardContent>
             <div className="text-2xl font-bold">12</div>
             <div className="flex items-center text-sm text-muted-foreground">
-              <Clock className="w-4 h-4 mr-1" />
-              3 sedang bertugas
+              <Clock className="w-4 h-4 mr-1" />3 sedang bertugas
             </div>
           </CardContent>
         </Card>
@@ -206,10 +219,10 @@ export default function Dashboard() {
                 <XAxis dataKey="month" />
                 <YAxis />
                 <Tooltip />
-                <Line 
-                  type="monotone" 
-                  dataKey="total" 
-                  stroke="#3b82f6" 
+                <Line
+                  type="monotone"
+                  dataKey="total"
+                  stroke="#3b82f6"
                   strokeWidth={2}
                   dot={{ fill: "#3b82f6" }}
                 />
@@ -248,10 +261,13 @@ export default function Dashboard() {
             </ResponsiveContainer>
             <div className="space-y-2 mt-4">
               {departmentData.map((item) => (
-                <div key={item.name} className="flex items-center justify-between">
+                <div
+                  key={item.name}
+                  className="flex items-center justify-between"
+                >
                   <div className="flex items-center gap-2">
-                    <div 
-                      className="w-3 h-3 rounded-full" 
+                    <div
+                      className="w-3 h-3 rounded-full"
                       style={{ backgroundColor: item.color }}
                     />
                     <span className="text-sm">{item.name}</span>
@@ -267,13 +283,15 @@ export default function Dashboard() {
         <Card className="lg:col-span-2">
           <CardHeader>
             <CardTitle>Aktivitas Terbaru</CardTitle>
-            <CardDescription>Pemeriksaan yang sedang berlangsung</CardDescription>
+            <CardDescription>
+              Pemeriksaan yang sedang berlangsung
+            </CardDescription>
           </CardHeader>
           <CardContent>
             <div className="space-y-4">
               {recentActivities.map((activity) => (
-                <div 
-                  key={activity.id} 
+                <div
+                  key={activity.id}
                   className="flex items-center justify-between p-4 border rounded-lg"
                 >
                   <div className="flex items-center gap-4">
@@ -291,21 +309,30 @@ export default function Dashboard() {
                       </p>
                     </div>
                   </div>
-                  <Badge 
+                  <Badge
                     variant={
-                      activity.status === "completed" 
-                        ? "default" 
-                        : activity.status === "in-progress" 
-                        ? "secondary" 
-                        : "outline"
+                      activity.status === "completed"
+                        ? "default"
+                        : activity.status === "in-progress"
+                          ? "secondary"
+                          : "outline"
                     }
                     className="flex items-center gap-1"
                   >
-                    {activity.status === "completed" && <CheckCircle className="w-3 h-3" />}
-                    {activity.status === "in-progress" && <Clock className="w-3 h-3" />}
-                    {activity.status === "pending" && <AlertTriangle className="w-3 h-3" />}
-                    {activity.status === "completed" ? "Selesai" : 
-                     activity.status === "in-progress" ? "Berlangsung" : "Menunggu"}
+                    {activity.status === "completed" && (
+                      <CheckCircle className="w-3 h-3" />
+                    )}
+                    {activity.status === "in-progress" && (
+                      <Clock className="w-3 h-3" />
+                    )}
+                    {activity.status === "pending" && (
+                      <AlertTriangle className="w-3 h-3" />
+                    )}
+                    {activity.status === "completed"
+                      ? "Selesai"
+                      : activity.status === "in-progress"
+                        ? "Berlangsung"
+                        : "Menunggu"}
                   </Badge>
                 </div>
               ))}

@@ -116,7 +116,9 @@
     print-color-adjust: exact;
   }
 
-  .sidebar, .top-bar, .no-print {
+  .sidebar,
+  .top-bar,
+  .no-print {
     display: none !important;
   }
 

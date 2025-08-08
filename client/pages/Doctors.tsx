@@ -1,5 +1,11 @@
 import { useState } from "react";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
@@ -115,12 +121,15 @@ export default function Doctors() {
   const [selectedDoctor, setSelectedDoctor] = useState<any>(null);
 
   const filteredDoctors = doctorsData.filter((doctor) => {
-    const matchesSearch = doctor.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-                         doctor.id.toLowerCase().includes(searchTerm.toLowerCase()) ||
-                         doctor.specialization.toLowerCase().includes(searchTerm.toLowerCase());
-    const matchesStatus = statusFilter === "all" || doctor.status.toLowerCase() === statusFilter;
-    const matchesSpecialization = specializationFilter === "all" || 
-                                  doctor.specialization.toLowerCase() === specializationFilter;
+    const matchesSearch =
+      doctor.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      doctor.id.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      doctor.specialization.toLowerCase().includes(searchTerm.toLowerCase());
+    const matchesStatus =
+      statusFilter === "all" || doctor.status.toLowerCase() === statusFilter;
+    const matchesSpecialization =
+      specializationFilter === "all" ||
+      doctor.specialization.toLowerCase() === specializationFilter;
     return matchesSearch && matchesStatus && matchesSpecialization;
   });
 
@@ -138,7 +147,11 @@ export default function Doctors() {
   };
 
   const getInitials = (name: string) => {
-    return name.split(' ').map(n => n[0]).join('').toUpperCase();
+    return name
+      .split(" ")
+      .map((n) => n[0])
+      .join("")
+      .toUpperCase();
   };
 
   return (
@@ -146,7 +159,9 @@ export default function Doctors() {
       {/* Header */}
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-3xl font-bold text-foreground">Manajemen Dokter</h1>
+          <h1 className="text-3xl font-bold text-foreground">
+            Manajemen Dokter
+          </h1>
           <p className="text-muted-foreground">
             Kelola data dokter dan jadwal praktik
           </p>
@@ -199,7 +214,11 @@ export default function Doctors() {
                 </div>
                 <div className="col-span-2 space-y-2">
                   <Label htmlFor="doctor-email">Email</Label>
-                  <Input id="doctor-email" type="email" placeholder="dokter@radiocare.com" />
+                  <Input
+                    id="doctor-email"
+                    type="email"
+                    placeholder="dokter@radiocare.com"
+                  />
                 </div>
                 <div className="space-y-2">
                   <Label htmlFor="experience">Pengalaman (tahun)</Label>
@@ -220,7 +239,10 @@ export default function Doctors() {
                 </div>
               </div>
               <div className="flex justify-end gap-2">
-                <Button variant="outline" onClick={() => setIsAddModalOpen(false)}>
+                <Button
+                  variant="outline"
+                  onClick={() => setIsAddModalOpen(false)}
+                >
                   Batal
                 </Button>
                 <Button onClick={() => setIsAddModalOpen(false)}>
@@ -242,19 +264,22 @@ export default function Doctors() {
           <CardContent>
             <div className="text-2xl font-bold">{doctorsData.length}</div>
             <p className="text-xs text-muted-foreground">
-              {doctorsData.filter(d => d.status === "Aktif").length} dokter aktif
+              {doctorsData.filter((d) => d.status === "Aktif").length} dokter
+              aktif
             </p>
           </CardContent>
         </Card>
-        
+
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Bertugas Hari Ini</CardTitle>
+            <CardTitle className="text-sm font-medium">
+              Bertugas Hari Ini
+            </CardTitle>
             <Calendar className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold">
-              {doctorsData.filter(d => d.status === "Aktif").length}
+              {doctorsData.filter((d) => d.status === "Aktif").length}
             </div>
             <p className="text-xs text-muted-foreground">
               Dari {doctorsData.length} total dokter
@@ -264,12 +289,17 @@ export default function Doctors() {
 
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Pasien Hari Ini</CardTitle>
+            <CardTitle className="text-sm font-medium">
+              Pasien Hari Ini
+            </CardTitle>
             <Stethoscope className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold">
-              {doctorsData.reduce((sum, doctor) => sum + doctor.patientsToday, 0)}
+              {doctorsData.reduce(
+                (sum, doctor) => sum + doctor.patientsToday,
+                0,
+              )}
             </div>
             <p className="text-xs text-muted-foreground">
               Total pemeriksaan hari ini
@@ -279,16 +309,21 @@ export default function Doctors() {
 
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Rata-rata Pengalaman</CardTitle>
+            <CardTitle className="text-sm font-medium">
+              Rata-rata Pengalaman
+            </CardTitle>
             <GraduationCap className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold">
-              {Math.round(doctorsData.reduce((sum, doctor) => sum + doctor.experience, 0) / doctorsData.length)}
+              {Math.round(
+                doctorsData.reduce(
+                  (sum, doctor) => sum + doctor.experience,
+                  0,
+                ) / doctorsData.length,
+              )}
             </div>
-            <p className="text-xs text-muted-foreground">
-              tahun pengalaman
-            </p>
+            <p className="text-xs text-muted-foreground">tahun pengalaman</p>
           </CardContent>
         </Card>
       </div>
@@ -320,7 +355,10 @@ export default function Doctors() {
                 <SelectItem value="tidak aktif">Tidak Aktif</SelectItem>
               </SelectContent>
             </Select>
-            <Select value={specializationFilter} onValueChange={setSpecializationFilter}>
+            <Select
+              value={specializationFilter}
+              onValueChange={setSpecializationFilter}
+            >
               <SelectTrigger className="w-48">
                 <SelectValue placeholder="Filter spesialisasi" />
               </SelectTrigger>
@@ -363,16 +401,22 @@ export default function Doctors() {
                     <div className="flex items-center gap-3">
                       <Avatar>
                         <AvatarImage src={doctor.avatar} alt={doctor.name} />
-                        <AvatarFallback>{getInitials(doctor.name)}</AvatarFallback>
+                        <AvatarFallback>
+                          {getInitials(doctor.name)}
+                        </AvatarFallback>
                       </Avatar>
                       <div>
                         <div className="font-medium">{doctor.name}</div>
-                        <div className="text-sm text-muted-foreground">{doctor.email}</div>
+                        <div className="text-sm text-muted-foreground">
+                          {doctor.email}
+                        </div>
                       </div>
                     </div>
                   </TableCell>
                   <TableCell>{doctor.specialization}</TableCell>
-                  <TableCell className="font-mono text-sm">{doctor.license}</TableCell>
+                  <TableCell className="font-mono text-sm">
+                    {doctor.license}
+                  </TableCell>
                   <TableCell>{doctor.experience} tahun</TableCell>
                   <TableCell>
                     <div className="flex items-center">
@@ -394,7 +438,9 @@ export default function Doctors() {
                       </DropdownMenuTrigger>
                       <DropdownMenuContent align="end">
                         <DropdownMenuLabel>Aksi</DropdownMenuLabel>
-                        <DropdownMenuItem onClick={() => setSelectedDoctor(doctor)}>
+                        <DropdownMenuItem
+                          onClick={() => setSelectedDoctor(doctor)}
+                        >
                           <Eye className="mr-2 h-4 w-4" />
                           Lihat Detail
                         </DropdownMenuItem>
@@ -423,7 +469,10 @@ export default function Doctors() {
 
       {/* Doctor Detail Modal */}
       {selectedDoctor && (
-        <Dialog open={!!selectedDoctor} onOpenChange={() => setSelectedDoctor(null)}>
+        <Dialog
+          open={!!selectedDoctor}
+          onOpenChange={() => setSelectedDoctor(null)}
+        >
           <DialogContent className="max-w-3xl">
             <DialogHeader>
               <DialogTitle>Detail Dokter: {selectedDoctor.name}</DialogTitle>
@@ -435,14 +484,21 @@ export default function Doctors() {
               <div className="space-y-4">
                 <div className="flex items-center gap-4">
                   <Avatar className="w-16 h-16">
-                    <AvatarImage src={selectedDoctor.avatar} alt={selectedDoctor.name} />
+                    <AvatarImage
+                      src={selectedDoctor.avatar}
+                      alt={selectedDoctor.name}
+                    />
                     <AvatarFallback className="text-lg">
                       {getInitials(selectedDoctor.name)}
                     </AvatarFallback>
                   </Avatar>
                   <div>
-                    <h3 className="font-semibold text-lg">{selectedDoctor.name}</h3>
-                    <p className="text-muted-foreground">{selectedDoctor.specialization}</p>
+                    <h3 className="font-semibold text-lg">
+                      {selectedDoctor.name}
+                    </h3>
+                    <p className="text-muted-foreground">
+                      {selectedDoctor.specialization}
+                    </p>
                     <Badge className={getStatusColor(selectedDoctor.status)}>
                       {selectedDoctor.status}
                     </Badge>
@@ -474,7 +530,9 @@ export default function Doctors() {
               <div className="space-y-4">
                 <div>
                   <h3 className="font-semibold mb-2">Jadwal Praktik</h3>
-                  <p className="text-sm text-muted-foreground">{selectedDoctor.schedule}</p>
+                  <p className="text-sm text-muted-foreground">
+                    {selectedDoctor.schedule}
+                  </p>
                 </div>
                 <div>
                   <h3 className="font-semibold mb-2">Statistik Hari Ini</h3>
@@ -491,9 +549,7 @@ export default function Doctors() {
               <Button variant="outline" onClick={() => setSelectedDoctor(null)}>
                 Tutup
               </Button>
-              <Button>
-                Edit Dokter
-              </Button>
+              <Button>Edit Dokter</Button>
             </div>
           </DialogContent>
         </Dialog>

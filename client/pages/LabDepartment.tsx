@@ -1,5 +1,11 @@
 import { useState } from "react";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
@@ -72,9 +78,24 @@ const labTestsData = [
     status: "Selesai",
     priority: "Normal",
     results: {
-      hemoglobin: { value: "14.2", unit: "g/dL", normal: "12.0-16.0", status: "normal" },
-      leukosit: { value: "8500", unit: "/μL", normal: "4000-11000", status: "normal" },
-      trombosit: { value: "280000", unit: "/μL", normal: "150000-450000", status: "normal" },
+      hemoglobin: {
+        value: "14.2",
+        unit: "g/dL",
+        normal: "12.0-16.0",
+        status: "normal",
+      },
+      leukosit: {
+        value: "8500",
+        unit: "/μL",
+        normal: "4000-11000",
+        status: "normal",
+      },
+      trombosit: {
+        value: "280000",
+        unit: "/μL",
+        normal: "150000-450000",
+        status: "normal",
+      },
       hematokrit: { value: "42", unit: "%", normal: "36-46", status: "normal" },
     },
     notes: "Semua parameter dalam batas normal.",
@@ -90,7 +111,12 @@ const labTestsData = [
     status: "Dalam Proses",
     priority: "Urgent",
     results: {
-      kreatinin: { value: "1.8", unit: "mg/dL", normal: "0.6-1.2", status: "high" },
+      kreatinin: {
+        value: "1.8",
+        unit: "mg/dL",
+        normal: "0.6-1.2",
+        status: "high",
+      },
       urea: { value: "45", unit: "mg/dL", normal: "10-40", status: "high" },
       bun: { value: "21", unit: "mg/dL", normal: "7-18", status: "high" },
     },
@@ -120,9 +146,24 @@ const labTestsData = [
     status: "Selesai",
     priority: "Normal",
     results: {
-      bakteri: { value: "Negatif", unit: "", normal: "Negatif", status: "normal" },
-      jamur: { value: "Negatif", unit: "", normal: "Negatif", status: "normal" },
-      sensitivitas: { value: "Tidak dilakukan", unit: "", normal: "-", status: "normal" },
+      bakteri: {
+        value: "Negatif",
+        unit: "",
+        normal: "Negatif",
+        status: "normal",
+      },
+      jamur: {
+        value: "Negatif",
+        unit: "",
+        normal: "Negatif",
+        status: "normal",
+      },
+      sensitivitas: {
+        value: "Tidak dilakukan",
+        unit: "",
+        normal: "-",
+        status: "normal",
+      },
     },
     notes: "Tidak ditemukan pertumbuhan bakteri patogen.",
   },
@@ -130,11 +171,22 @@ const labTestsData = [
 
 // Test categories with their common tests
 const testCategories = {
-  "Hematologi": ["Darah Lengkap", "LED", "Morfologi Darah", "Retikulosit"],
-  "Kimia Klinik": ["Fungsi Ginjal", "Profil Lipid", "Gula Darah", "Fungsi Hati", "Elektrolit"],
-  "Mikrobiologi": ["Kultur Urine", "Kultur Dahak", "Kultur Darah", "Test Kepekaan"],
-  "Serologi": ["HBsAg", "Anti HIV", "VDRL", "Dengue NS1"],
-  "Urinalisis": ["Urine Lengkap", "Urine Mikroskopis", "Protein Urine"],
+  Hematologi: ["Darah Lengkap", "LED", "Morfologi Darah", "Retikulosit"],
+  "Kimia Klinik": [
+    "Fungsi Ginjal",
+    "Profil Lipid",
+    "Gula Darah",
+    "Fungsi Hati",
+    "Elektrolit",
+  ],
+  Mikrobiologi: [
+    "Kultur Urine",
+    "Kultur Dahak",
+    "Kultur Darah",
+    "Test Kepekaan",
+  ],
+  Serologi: ["HBsAg", "Anti HIV", "VDRL", "Dengue NS1"],
+  Urinalisis: ["Urine Lengkap", "Urine Mikroskopis", "Protein Urine"],
 };
 
 export default function LabDepartment() {
@@ -147,12 +199,19 @@ export default function LabDepartment() {
   const [selectedCategory, setSelectedCategory] = useState("");
 
   const filteredTests = labTestsData.filter((test) => {
-    const matchesSearch = test.patientName.toLowerCase().includes(searchTerm.toLowerCase()) ||
-                         test.id.toLowerCase().includes(searchTerm.toLowerCase()) ||
-                         test.testType.toLowerCase().includes(searchTerm.toLowerCase());
-    const matchesStatus = statusFilter === "all" || test.status.toLowerCase().replace(" ", "-") === statusFilter;
-    const matchesCategory = categoryFilter === "all" || test.category.toLowerCase() === categoryFilter;
-    const matchesPriority = priorityFilter === "all" || test.priority.toLowerCase() === priorityFilter;
+    const matchesSearch =
+      test.patientName.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      test.id.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      test.testType.toLowerCase().includes(searchTerm.toLowerCase());
+    const matchesStatus =
+      statusFilter === "all" ||
+      test.status.toLowerCase().replace(" ", "-") === statusFilter;
+    const matchesCategory =
+      categoryFilter === "all" ||
+      test.category.toLowerCase() === categoryFilter;
+    const matchesPriority =
+      priorityFilter === "all" ||
+      test.priority.toLowerCase() === priorityFilter;
     return matchesSearch && matchesStatus && matchesCategory && matchesPriority;
   });
 
@@ -238,15 +297,24 @@ export default function LabDepartment() {
                           <SelectValue placeholder="Pilih pasien" />
                         </SelectTrigger>
                         <SelectContent>
-                          <SelectItem value="P001">P001 - Ahmad Sukarno</SelectItem>
-                          <SelectItem value="P002">P002 - Siti Nurhaliza</SelectItem>
-                          <SelectItem value="P003">P003 - Muhammad Ali</SelectItem>
+                          <SelectItem value="P001">
+                            P001 - Ahmad Sukarno
+                          </SelectItem>
+                          <SelectItem value="P002">
+                            P002 - Siti Nurhaliza
+                          </SelectItem>
+                          <SelectItem value="P003">
+                            P003 - Muhammad Ali
+                          </SelectItem>
                         </SelectContent>
                       </Select>
                     </div>
                     <div className="space-y-2">
                       <Label htmlFor="test-category">Kategori Tes</Label>
-                      <Select value={selectedCategory} onValueChange={setSelectedCategory}>
+                      <Select
+                        value={selectedCategory}
+                        onValueChange={setSelectedCategory}
+                      >
                         <SelectTrigger>
                           <SelectValue placeholder="Pilih kategori" />
                         </SelectTrigger>
@@ -266,11 +334,14 @@ export default function LabDepartment() {
                           <SelectValue placeholder="Pilih jenis tes" />
                         </SelectTrigger>
                         <SelectContent>
-                          {selectedCategory && testCategories[selectedCategory as keyof typeof testCategories]?.map((test) => (
-                            <SelectItem key={test} value={test}>
-                              {test}
-                            </SelectItem>
-                          ))}
+                          {selectedCategory &&
+                            testCategories[
+                              selectedCategory as keyof typeof testCategories
+                            ]?.map((test) => (
+                              <SelectItem key={test} value={test}>
+                                {test}
+                              </SelectItem>
+                            ))}
                         </SelectContent>
                       </Select>
                     </div>
@@ -295,8 +366,12 @@ export default function LabDepartment() {
                         </SelectTrigger>
                         <SelectContent>
                           <SelectItem value="DR001">Dr. Sari Indah</SelectItem>
-                          <SelectItem value="DR002">Dr. Budi Santoso</SelectItem>
-                          <SelectItem value="DR003">Dr. Andi Pratama</SelectItem>
+                          <SelectItem value="DR002">
+                            Dr. Budi Santoso
+                          </SelectItem>
+                          <SelectItem value="DR003">
+                            Dr. Andi Pratama
+                          </SelectItem>
                         </SelectContent>
                       </Select>
                     </div>
@@ -306,8 +381,8 @@ export default function LabDepartment() {
                     </div>
                     <div className="col-span-2 space-y-2">
                       <Label htmlFor="test-notes">Catatan Klinis</Label>
-                      <Textarea 
-                        id="test-notes" 
+                      <Textarea
+                        id="test-notes"
                         placeholder="Masukkan informasi klinis yang relevan..."
                         rows={3}
                       />
@@ -320,7 +395,7 @@ export default function LabDepartment() {
                       <AlertTriangle className="w-4 h-4" />
                       Input hasil tes setelah pemeriksaan selesai
                     </div>
-                    
+
                     {/* Dynamic result inputs based on test type */}
                     <div className="grid grid-cols-3 gap-4">
                       <div className="space-y-2">
@@ -344,8 +419,8 @@ export default function LabDepartment() {
 
                     <div className="space-y-2">
                       <Label htmlFor="lab-conclusion">Kesimpulan</Label>
-                      <Textarea 
-                        id="lab-conclusion" 
+                      <Textarea
+                        id="lab-conclusion"
                         placeholder="Masukkan kesimpulan hasil pemeriksaan..."
                         rows={3}
                       />
@@ -354,7 +429,10 @@ export default function LabDepartment() {
                 </TabsContent>
               </Tabs>
               <div className="flex justify-end gap-2">
-                <Button variant="outline" onClick={() => setIsAddModalOpen(false)}>
+                <Button
+                  variant="outline"
+                  onClick={() => setIsAddModalOpen(false)}
+                >
                   Batal
                 </Button>
                 <Button onClick={() => setIsAddModalOpen(false)}>
@@ -376,7 +454,8 @@ export default function LabDepartment() {
           <CardContent>
             <div className="text-2xl font-bold">{labTestsData.length}</div>
             <p className="text-xs text-muted-foreground">
-              {labTestsData.filter(t => t.status === "Selesai").length} selesai
+              {labTestsData.filter((t) => t.status === "Selesai").length}{" "}
+              selesai
             </p>
           </CardContent>
         </Card>
@@ -388,22 +467,25 @@ export default function LabDepartment() {
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold">
-              {labTestsData.filter(t => t.status === "Dalam Proses").length}
+              {labTestsData.filter((t) => t.status === "Dalam Proses").length}
             </div>
-            <p className="text-xs text-muted-foreground">
-              Sedang dianalisis
-            </p>
+            <p className="text-xs text-muted-foreground">Sedang dianalisis</p>
           </CardContent>
         </Card>
 
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Menunggu Sample</CardTitle>
+            <CardTitle className="text-sm font-medium">
+              Menunggu Sample
+            </CardTitle>
             <Microscope className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold">
-              {labTestsData.filter(t => t.status === "Menunggu Sample").length}
+              {
+                labTestsData.filter((t) => t.status === "Menunggu Sample")
+                  .length
+              }
             </div>
             <p className="text-xs text-muted-foreground">
               Sample belum diterima
@@ -418,11 +500,9 @@ export default function LabDepartment() {
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold">
-              {labTestsData.filter(t => t.priority === "Urgent").length}
+              {labTestsData.filter((t) => t.priority === "Urgent").length}
             </div>
-            <p className="text-xs text-muted-foreground">
-              Prioritas tinggi
-            </p>
+            <p className="text-xs text-muted-foreground">Prioritas tinggi</p>
           </CardContent>
         </Card>
       </div>
@@ -510,7 +590,9 @@ export default function LabDepartment() {
                   <TableCell>
                     <div>
                       <div className="font-medium">{test.patientName}</div>
-                      <div className="text-sm text-muted-foreground">{test.patientId}</div>
+                      <div className="text-sm text-muted-foreground">
+                        {test.patientId}
+                      </div>
                     </div>
                   </TableCell>
                   <TableCell>{test.testType}</TableCell>
@@ -568,7 +650,10 @@ export default function LabDepartment() {
 
       {/* Test Results Modal */}
       {selectedTest && (
-        <Dialog open={!!selectedTest} onOpenChange={() => setSelectedTest(null)}>
+        <Dialog
+          open={!!selectedTest}
+          onOpenChange={() => setSelectedTest(null)}
+        >
           <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
             <DialogHeader>
               <DialogTitle>Hasil Laboratorium: {selectedTest.id}</DialogTitle>
@@ -587,7 +672,9 @@ export default function LabDepartment() {
                     </div>
                     <div className="flex justify-between">
                       <span className="text-muted-foreground">Pasien:</span>
-                      <span>{selectedTest.patientName} ({selectedTest.patientId})</span>
+                      <span>
+                        {selectedTest.patientName} ({selectedTest.patientId})
+                      </span>
                     </div>
                     <div className="flex justify-between">
                       <span className="text-muted-foreground">Jenis Tes:</span>
@@ -599,7 +686,11 @@ export default function LabDepartment() {
                     </div>
                     <div className="flex justify-between">
                       <span className="text-muted-foreground">Tanggal:</span>
-                      <span>{new Date(selectedTest.date).toLocaleDateString("id-ID")}</span>
+                      <span>
+                        {new Date(selectedTest.date).toLocaleDateString(
+                          "id-ID",
+                        )}
+                      </span>
                     </div>
                     <div className="flex justify-between">
                       <span className="text-muted-foreground">Dokter:</span>
@@ -607,7 +698,9 @@ export default function LabDepartment() {
                     </div>
                     <div className="flex justify-between">
                       <span className="text-muted-foreground">Prioritas:</span>
-                      <Badge className={getPriorityColor(selectedTest.priority)}>
+                      <Badge
+                        className={getPriorityColor(selectedTest.priority)}
+                      >
                         {selectedTest.priority}
                       </Badge>
                     </div>
@@ -625,23 +718,38 @@ export default function LabDepartment() {
                   <h3 className="font-semibold mb-2">Hasil Pemeriksaan</h3>
                   {Object.keys(selectedTest.results).length > 0 ? (
                     <div className="space-y-3">
-                      {Object.entries(selectedTest.results).map(([key, result]: [string, any]) => {
-                        const StatusIcon = getResultStatus(result.status).icon;
-                        const statusColor = getResultStatus(result.status).color;
-                        
-                        return (
-                          <div key={key} className="border rounded-lg p-3">
-                            <div className="flex items-center justify-between mb-1">
-                              <span className="font-medium capitalize">{key}</span>
-                              <StatusIcon className={`w-4 h-4 ${statusColor}`} />
+                      {Object.entries(selectedTest.results).map(
+                        ([key, result]: [string, any]) => {
+                          const StatusIcon = getResultStatus(
+                            result.status,
+                          ).icon;
+                          const statusColor = getResultStatus(
+                            result.status,
+                          ).color;
+
+                          return (
+                            <div key={key} className="border rounded-lg p-3">
+                              <div className="flex items-center justify-between mb-1">
+                                <span className="font-medium capitalize">
+                                  {key}
+                                </span>
+                                <StatusIcon
+                                  className={`w-4 h-4 ${statusColor}`}
+                                />
+                              </div>
+                              <div className="text-sm text-muted-foreground">
+                                <div>
+                                  Hasil:{" "}
+                                  <span className="font-medium">
+                                    {result.value} {result.unit}
+                                  </span>
+                                </div>
+                                <div>Normal: {result.normal}</div>
+                              </div>
                             </div>
-                            <div className="text-sm text-muted-foreground">
-                              <div>Hasil: <span className="font-medium">{result.value} {result.unit}</span></div>
-                              <div>Normal: {result.normal}</div>
-                            </div>
-                          </div>
-                        );
-                      })}
+                          );
+                        },
+                      )}
                     </div>
                   ) : (
                     <div className="text-center py-8 text-muted-foreground">
@@ -652,7 +760,9 @@ export default function LabDepartment() {
                 </div>
                 <div>
                   <h3 className="font-semibold mb-2">Catatan</h3>
-                  <p className="text-sm text-muted-foreground">{selectedTest.notes}</p>
+                  <p className="text-sm text-muted-foreground">
+                    {selectedTest.notes}
+                  </p>
                 </div>
               </div>
             </div>
@@ -671,9 +781,7 @@ export default function LabDepartment() {
                 <Button variant="outline" onClick={() => setSelectedTest(null)}>
                   Tutup
                 </Button>
-                <Button>
-                  Edit Hasil
-                </Button>
+                <Button>Edit Hasil</Button>
               </div>
             </div>
           </DialogContent>

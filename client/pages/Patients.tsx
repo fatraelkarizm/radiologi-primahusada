@@ -1,5 +1,11 @@
 import { useState } from "react";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
@@ -107,10 +113,12 @@ export default function Patients() {
   const [selectedPatient, setSelectedPatient] = useState<any>(null);
 
   const filteredPatients = patientsData.filter((patient) => {
-    const matchesSearch = patient.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-                         patient.id.toLowerCase().includes(searchTerm.toLowerCase()) ||
-                         patient.phone.includes(searchTerm);
-    const matchesStatus = statusFilter === "all" || patient.status.toLowerCase() === statusFilter;
+    const matchesSearch =
+      patient.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      patient.id.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      patient.phone.includes(searchTerm);
+    const matchesStatus =
+      statusFilter === "all" || patient.status.toLowerCase() === statusFilter;
     return matchesSearch && matchesStatus;
   });
 
@@ -136,7 +144,9 @@ export default function Patients() {
       {/* Header */}
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-3xl font-bold text-foreground">Manajemen Pasien</h1>
+          <h1 className="text-3xl font-bold text-foreground">
+            Manajemen Pasien
+          </h1>
           <p className="text-muted-foreground">
             Kelola data pasien dan riwayat pemeriksaan
           </p>
@@ -187,7 +197,10 @@ export default function Patients() {
                 </div>
                 <div className="col-span-2 space-y-2">
                   <Label htmlFor="address">Alamat</Label>
-                  <Textarea id="address" placeholder="Masukkan alamat lengkap" />
+                  <Textarea
+                    id="address"
+                    placeholder="Masukkan alamat lengkap"
+                  />
                 </div>
                 <div className="space-y-2">
                   <Label htmlFor="insurance">Asuransi</Label>
@@ -204,11 +217,17 @@ export default function Patients() {
                 </div>
                 <div className="space-y-2">
                   <Label htmlFor="emergency-contact">Kontak Darurat</Label>
-                  <Input id="emergency-contact" placeholder="Nomor kontak darurat" />
+                  <Input
+                    id="emergency-contact"
+                    placeholder="Nomor kontak darurat"
+                  />
                 </div>
               </div>
               <div className="flex justify-end gap-2">
-                <Button variant="outline" onClick={() => setIsAddModalOpen(false)}>
+                <Button
+                  variant="outline"
+                  onClick={() => setIsAddModalOpen(false)}
+                >
                   Batal
                 </Button>
                 <Button onClick={() => setIsAddModalOpen(false)}>
@@ -282,7 +301,7 @@ export default function Patients() {
                       <div className="font-medium">{patient.name}</div>
                       <div className="text-sm text-muted-foreground flex items-center">
                         <MapPin className="w-3 h-3 mr-1" />
-                        {patient.address.split(',')[0]}
+                        {patient.address.split(",")[0]}
                       </div>
                     </div>
                   </TableCell>
@@ -314,7 +333,9 @@ export default function Patients() {
                       </DropdownMenuTrigger>
                       <DropdownMenuContent align="end">
                         <DropdownMenuLabel>Aksi</DropdownMenuLabel>
-                        <DropdownMenuItem onClick={() => setSelectedPatient(patient)}>
+                        <DropdownMenuItem
+                          onClick={() => setSelectedPatient(patient)}
+                        >
                           <Eye className="mr-2 h-4 w-4" />
                           Lihat Detail
                         </DropdownMenuItem>
@@ -343,7 +364,10 @@ export default function Patients() {
 
       {/* Patient Detail Modal */}
       {selectedPatient && (
-        <Dialog open={!!selectedPatient} onOpenChange={() => setSelectedPatient(null)}>
+        <Dialog
+          open={!!selectedPatient}
+          onOpenChange={() => setSelectedPatient(null)}
+        >
           <DialogContent className="max-w-3xl">
             <DialogHeader>
               <DialogTitle>Detail Pasien: {selectedPatient.name}</DialogTitle>
@@ -365,7 +389,9 @@ export default function Patients() {
                       <span>{selectedPatient.age} tahun</span>
                     </div>
                     <div className="flex justify-between">
-                      <span className="text-muted-foreground">Jenis Kelamin:</span>
+                      <span className="text-muted-foreground">
+                        Jenis Kelamin:
+                      </span>
                       <span>{selectedPatient.gender}</span>
                     </div>
                     <div className="flex justify-between">
@@ -376,18 +402,22 @@ export default function Patients() {
                 </div>
                 <div>
                   <h3 className="font-semibold mb-2">Alamat</h3>
-                  <p className="text-sm text-muted-foreground">{selectedPatient.address}</p>
+                  <p className="text-sm text-muted-foreground">
+                    {selectedPatient.address}
+                  </p>
                 </div>
               </div>
               <div className="space-y-4">
                 <div>
                   <h3 className="font-semibold mb-2">Riwayat Pemeriksaan</h3>
                   <div className="space-y-2">
-                    {selectedPatient.examinations.map((exam: string, index: number) => (
-                      <Badge key={index} variant="outline" className="mr-2">
-                        {exam}
-                      </Badge>
-                    ))}
+                    {selectedPatient.examinations.map(
+                      (exam: string, index: number) => (
+                        <Badge key={index} variant="outline" className="mr-2">
+                          {exam}
+                        </Badge>
+                      ),
+                    )}
                   </div>
                 </div>
                 <div>
@@ -399,12 +429,13 @@ export default function Patients() {
               </div>
             </div>
             <div className="flex justify-end gap-2">
-              <Button variant="outline" onClick={() => setSelectedPatient(null)}>
+              <Button
+                variant="outline"
+                onClick={() => setSelectedPatient(null)}
+              >
                 Tutup
               </Button>
-              <Button>
-                Edit Pasien
-              </Button>
+              <Button>Edit Pasien</Button>
             </div>
           </DialogContent>
         </Dialog>

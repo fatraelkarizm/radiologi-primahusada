@@ -75,24 +75,28 @@ export default function DashboardLayout() {
     <div className="min-h-screen bg-background">
       {/* Mobile sidebar overlay */}
       {sidebarOpen && (
-        <div 
+        <div
           className="fixed inset-0 z-40 lg:hidden bg-background/80 backdrop-blur-sm"
           onClick={() => setSidebarOpen(false)}
         />
       )}
 
       {/* Sidebar */}
-      <div className={cn(
-        "fixed inset-y-0 left-0 z-50 w-72 bg-card border-r transform transition-transform duration-200 ease-in-out lg:translate-x-0",
-        sidebarOpen ? "translate-x-0" : "-translate-x-full lg:translate-x-0"
-      )}>
+      <div
+        className={cn(
+          "fixed inset-y-0 left-0 z-50 w-72 bg-card border-r transform transition-transform duration-200 ease-in-out lg:translate-x-0",
+          sidebarOpen ? "translate-x-0" : "-translate-x-full lg:translate-x-0",
+        )}
+      >
         <div className="flex h-16 items-center justify-between px-6 border-b">
           <div className="flex items-center gap-3">
             <div className="w-8 h-8 bg-primary rounded-lg flex items-center justify-center">
               <Activity className="w-5 h-5 text-primary-foreground" />
             </div>
             <div>
-              <h1 className="text-lg font-semibold text-foreground">RadioCare</h1>
+              <h1 className="text-lg font-semibold text-foreground">
+                RadioCare
+              </h1>
               <p className="text-xs text-muted-foreground">Sistem Radiologi</p>
             </div>
           </div>
@@ -115,7 +119,9 @@ export default function DashboardLayout() {
                 variant={isCurrent ? "default" : "ghost"}
                 className={cn(
                   "w-full justify-start gap-3 h-12 text-left",
-                  isCurrent ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground"
+                  isCurrent
+                    ? "bg-primary text-primary-foreground"
+                    : "text-muted-foreground hover:text-foreground",
                 )}
                 onClick={() => {
                   navigate(item.href);
@@ -151,7 +157,7 @@ export default function DashboardLayout() {
               >
                 <Menu className="w-5 h-5" />
               </Button>
-              
+
               <div className="relative">
                 <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-muted-foreground" />
                 <input
@@ -172,7 +178,10 @@ export default function DashboardLayout() {
 
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
-                  <Button variant="ghost" className="relative h-8 w-8 rounded-full">
+                  <Button
+                    variant="ghost"
+                    className="relative h-8 w-8 rounded-full"
+                  >
                     <Avatar className="h-8 w-8">
                       <AvatarImage src="/avatars/01.png" alt="Admin" />
                       <AvatarFallback>AD</AvatarFallback>
