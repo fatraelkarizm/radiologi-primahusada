@@ -258,6 +258,64 @@ export default function Patients() {
                     placeholder="Nomor kontak darurat"
                   />
                 </div>
+
+                {/* Image Upload Section */}
+                <div className="col-span-2 space-y-2">
+                  <Label>Foto Pasien</Label>
+                  <div className="border-2 border-dashed border-muted-foreground/25 rounded-lg p-4">
+                    {imagePreview ? (
+                      <div className="space-y-4">
+                        <div className="relative mx-auto w-32 h-32">
+                          <img
+                            src={imagePreview}
+                            alt="Preview foto pasien"
+                            className="w-full h-full object-cover rounded-lg border"
+                          />
+                          <Button
+                            variant="destructive"
+                            size="sm"
+                            className="absolute -top-2 -right-2 w-6 h-6 p-0"
+                            onClick={removeImage}
+                          >
+                            <X className="w-3 h-3" />
+                          </Button>
+                        </div>
+                        <div className="text-center">
+                          <p className="text-sm font-medium">{patientImage?.name}</p>
+                          <p className="text-xs text-muted-foreground">
+                            {patientImage ? (patientImage.size / (1024 * 1024)).toFixed(2) : 0} MB
+                          </p>
+                        </div>
+                      </div>
+                    ) : (
+                      <div className="text-center py-6">
+                        <Camera className="w-12 h-12 mx-auto mb-3 text-muted-foreground" />
+                        <p className="text-sm font-medium mb-1">Upload Foto Pasien</p>
+                        <p className="text-xs text-muted-foreground mb-3">
+                          Untuk keperluan identifikasi dan cetak kartu pasien
+                        </p>
+                        <p className="text-xs text-muted-foreground mb-4">
+                          Format: JPG, PNG (Maks. 5MB)
+                        </p>
+                        <input
+                          ref={fileInputRef}
+                          type="file"
+                          accept="image/jpeg,image/png,image/jpg"
+                          onChange={handleImageUpload}
+                          className="hidden"
+                        />
+                        <Button
+                          type="button"
+                          variant="outline"
+                          onClick={() => fileInputRef.current?.click()}
+                        >
+                          <Upload className="w-4 h-4 mr-2" />
+                          Pilih Foto
+                        </Button>
+                      </div>
+                    )}
+                  </div>
+                </div>
               </div>
               <div className="flex justify-end gap-2">
                 <Button
