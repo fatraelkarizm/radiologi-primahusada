@@ -1,4 +1,5 @@
 import { useState, useRef, useEffect } from "react";
+import { supabase } from "@/lib/supabaseClient"; // Impor supabase client
 import {
   Card,
   CardContent,
@@ -81,6 +82,7 @@ type Patient = {
   clinic?: string;
   review?: string;
   doctor_id?: number;
+  doctors?: { name: string }; // Untuk menampung nama dokter dari relasi
 };
 
 // --- Fungsi Helper ---
@@ -95,34 +97,79 @@ const formatDate = (dateString: string) => {
 
 // --- Komponen Utama Halaman Pasien ---
 export default function Patients() {
+  // --- Authentication State ---
+  const [isAuthenticated, setIsAuthenticated] = useState(false);
+  const [isAuthLoading, setIsAuthLoading] = useState(true);
+
   // --- State Management ---
   const [patientsData, setPatientsData] = useState<Patient[]>([]);
   const [doctors, setDoctors] = useState<Doctor[]>([]);
   const [searchTerm, setSearchTerm] = useState("");
   const [statusFilter, setStatusFilter] = useState("all");
 
-  // State untuk kontrol modal
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
   const [isViewImageModalOpen, setIsViewImageModalOpen] = useState(false);
   const [selectedPatient, setSelectedPatient] = useState<Patient | null>(null);
   const [editingPatient, setEditingPatient] = useState<Patient | null>(null);
   const [viewingImageUrl, setViewingImageUrl] = useState<string | null>(null);
-
-  // State untuk fitur cetak
+  
   const [isPrintModalOpen, setIsPrintModalOpen] = useState(false);
   const [printSearchTerm, setPrintSearchTerm] = useState("");
   const [patientToPrint, setPatientToPrint] = useState<Patient | null>(null);
   const printComponentRef = useRef<HTMLDivElement>(null);
 
-  // State untuk data form
   const [formData, setFormData] = useState({
-    name: "", age: "", gender: "", phone: "", address: "", status: "",
+    name: "", age: "", gender: "", phone: "", address: "", status: "Aktif",
     examination: "", clinic: "", review: "", doctor_id: "",
   });
   const [patientImage, setPatientImage] = useState<File | null>(null);
   const [imagePreview, setImagePreview] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
+
+  // --- Authentication Check ---
+  useEffect(() => {
+    const initializeAuth = async () => {
+      try {
+        const { data: { session }, error } = await supabase.auth.getSession();
+        
+        if (error) {
+          console.error('Session error:', error);
+          window.location.href = '/login';
+          return;
+        }
+        
+        if (!session) {
+          console.log('No active session found');
+          window.location.href = '/login';
+          return;
+        }
+        
+        setIsAuthenticated(true);
+      } catch (error) {
+        console.error('Auth initialization error:', error);
+        window.location.href = '/login';
+      } finally {
+        setIsAuthLoading(false);
+      }
+    };
+
+    initializeAuth();
+
+    // Listen for auth state changes
+    const { data: { subscription } } = supabase.auth.onAuthStateChange(
+      async (event, session) => {
+        if (event === 'SIGNED_OUT' || !session) {
+          setIsAuthenticated(false);
+          window.location.href = '/login';
+        } else if (session) {
+          setIsAuthenticated(true);
+        }
+      }
+    );
+
+    return () => subscription.unsubscribe();
+  }, []);
 
   // --- Logika & Interaksi API ---
   const handlePrint = useReactToPrint({
@@ -140,41 +187,115 @@ export default function Patients() {
     }
   }, [patientToPrint, handlePrint]);
 
-  // Mengambil data pasien dari server
+  const getAuthHeader = async () => {
+    try {
+      const { data: { session }, error } = await supabase.auth.getSession();
+      
+      if (error) {
+        console.error('Session error:', error);
+        throw new Error(`Error getting session: ${error.message}`);
+      }
+      
+      if (!session || !session.access_token) {
+        window.location.href = '/login';
+        throw new Error("Tidak ada sesi aktif. Silakan login kembali.");
+      }
+      
+      const headers = new Headers();
+      headers.append('Authorization', `Bearer ${session.access_token}`);
+      return headers;
+    } catch (error) {
+      console.error('Auth header error:', error);
+      throw error;
+    }
+  };
+
+  const getJsonAuthHeader = async () => {
+    try {
+      const { data: { session }, error } = await supabase.auth.getSession();
+      
+      if (error) {
+        console.error('Session error:', error);
+        throw new Error(`Error getting session: ${error.message}`);
+      }
+      
+      if (!session || !session.access_token) {
+        window.location.href = '/login';
+        throw new Error("Tidak ada sesi aktif. Silakan login kembali.");
+      }
+      
+      return { 
+        'Authorization': `Bearer ${session.access_token}`,
+        'Content-Type': 'application/json'
+      };
+    } catch (error) {
+      console.error('Auth header error:', error);
+      throw error;
+    }
+  };
+
   const fetchPatients = async () => {
     try {
-      const response = await fetch("/api/patients");
-      if (!response.ok) throw new Error("Gagal mengambil data pasien");
+      const headers = await getAuthHeader();
+      const response = await fetch("/api/patients", { headers });
+      
+      if (response.status === 401) {
+        await supabase.auth.signOut();
+        window.location.href = '/login';
+        return;
+      }
+      
+      if (!response.ok) {
+        const errorData = await response.json();
+        throw new Error(errorData.message || "Gagal mengambil data pasien");
+      }
       const data = await response.json();
       setPatientsData(data);
     } catch (error) {
       console.error(error);
+      alert((error as Error).message);
+      
+      if ((error as Error).message.includes('Tidak ada sesi aktif')) {
+        window.location.href = '/login';
+      }
     }
   };
 
-  // Mengambil data dokter dari server
   const fetchDoctors = async () => {
     try {
-      const response = await fetch("/api/doctors");
+      const headers = await getAuthHeader();
+      const response = await fetch("/api/doctors", { headers });
+      
+      if (response.status === 401) {
+        await supabase.auth.signOut();
+        window.location.href = '/login';
+        return;
+      }
+      
       if (!response.ok) throw new Error("Gagal mengambil data dokter");
       const data = await response.json();
       setDoctors(data);
     } catch (error) {
       console.error(error);
+      
+      if ((error as Error).message.includes('Tidak ada sesi aktif')) {
+        window.location.href = '/login';
+      }
     }
   };
-
-  // Efek untuk memuat data saat komponen pertama kali render
-  useEffect(() => {
-    fetchPatients();
-    fetchDoctors();
-  }, []);
-
-  // Handler untuk menghapus data pasien
+  
   const handleDelete = async (patientId: number) => {
     if (!window.confirm("Apakah Anda yakin ingin menghapus pasien ini?")) return;
     try {
-      const response = await fetch(`/api/patients/${patientId}`, { method: 'DELETE' });
+      const headers = await getAuthHeader();
+      const response = await fetch(`/api/patients/${patientId}`, { method: 'DELETE', headers });
+      
+      if (response.status === 401) {
+        await supabase.auth.signOut();
+        window.location.href = '/login';
+        return;
+      }
+      
       if (!response.ok) throw new Error(await response.text());
       alert("Pasien berhasil dihapus.");
       fetchPatients();
@@ -184,41 +305,42 @@ export default function Patients() {
     }
   };
 
-  // Handler untuk memperbarui data pasien
   const handleUpdate = async () => {
     if (!editingPatient) return;
-    if (!formData.name || !formData.age || !formData.gender) {
-        alert("Nama, Usia, dan Jenis Kelamin wajib diisi!");
-        return;
-    }
     try {
-        const response = await fetch(`/api/patients/${editingPatient.id}`, {
-            method: 'PUT',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-              ...formData,
-              age: parseInt(formData.age) || 0,
-              doctor_id: formData.doctor_id ? parseInt(formData.doctor_id) : null,
-            })
-        });
-        if (!response.ok) throw new Error(await response.text());
-        alert("Data pasien berhasil diupdate.");
-        closeEditModal();
-        fetchPatients();
+      const headers = await getJsonAuthHeader();
+      const response = await fetch(`/api/patients/${editingPatient.id}`, {
+          method: 'PUT',
+          headers,
+          body: JSON.stringify({
+            ...formData,
+            age: parseInt(formData.age) || 0,
+            doctor_id: formData.doctor_id ? parseInt(formData.doctor_id) : null,
+          })
+      });
+      
+      if (response.status === 401) {
+        await supabase.auth.signOut();
+        window.location.href = '/login';
+        return;
+      }
+      
+      if (!response.ok) throw new Error(await response.text());
+      alert("Data pasien berhasil diupdate.");
+      closeEditModal();
+      fetchPatients();
     } catch (error) {
-        console.error("Error:", error);
-        alert((error as Error).message);
+      console.error("Error:", error);
+      alert((error as Error).message);
     }
   };
   
-  // Handler untuk mengirim data pasien baru
   const handleSubmit = async () => {
     if (!formData.name || !formData.age || !formData.gender) {
       alert("Nama, Usia, dan Jenis Kelamin wajib diisi!");
       return;
     }
     const submissionData = new FormData();
-    // Menggunakan Object.entries untuk loop dan append ke FormData
     Object.entries(formData).forEach(([key, value]) => {
       submissionData.append(key, value);
     });
@@ -226,10 +348,19 @@ export default function Patients() {
       submissionData.append("patientImage", patientImage);
     }
     try {
+      const authHeaders = await getAuthHeader(); 
       const response = await fetch("/api/patients", {
         method: "POST",
+        headers: authHeaders,
         body: submissionData,
       });
+      
+      if (response.status === 401) {
+        await supabase.auth.signOut();
+        window.location.href = '/login';
+        return;
+      }
+      
       if (!response.ok) throw new Error(await response.text());
       alert("Pasien baru berhasil ditambahkan.");
       closeAddModal();
@@ -240,7 +371,14 @@ export default function Patients() {
     }
   };
 
-  // --- Handler untuk Form Input ---
+  // --- Load data when authenticated ---
+  useEffect(() => {
+    if (isAuthenticated) {
+      fetchPatients();
+      fetchDoctors();
+    }
+  }, [isAuthenticated]);
+
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
     const { id, value } = e.target;
     setFormData((prev) => ({ ...prev, [id]: value }));
@@ -250,7 +388,6 @@ export default function Patients() {
     setFormData((prev) => ({ ...prev, [id]: value }));
   };
   
-  // --- Fungsi Kontrol Modal ---
   const openAddModal = () => {
     setFormData({ 
       name: "", age: "", gender: "", phone: "", address: "", status: "Aktif",
@@ -293,7 +430,6 @@ export default function Patients() {
   };
   const closeImageViewer = () => setViewingImageUrl(null);
 
-  // --- Logika Filter & Tampilan ---
   const filteredPatients = patientsData.filter((patient) => {
     const matchesSearch =
       patient.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
@@ -333,23 +469,41 @@ export default function Patients() {
     setImagePreview(null);
     if (fileInputRef.current) fileInputRef.current.value = "";
   };
+
+  // --- Early Returns for Auth States ---
+  if (isAuthLoading) {
+    return (
+      <div className="flex items-center justify-center min-h-screen">
+        <div className="text-center">
+          <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary mx-auto mb-4"></div>
+          <p>Memuat...</p>
+        </div>
+      </div>
+    );
+  }
+
+  if (!isAuthenticated) {
+    return (
+      <div className="flex items-center justify-center min-h-screen">
+        <div className="text-center">
+          <p>Mengarahkan ke halaman login...</p>
+        </div>
+      </div>
+    );
+  }
   
-  // --- Render Komponen (JSX) ---
   return (
     <div className="space-y-6">
-      {/* Komponen tersembunyi untuk layout cetak */}
-      <div style={{ position: 'absolute', zIndex: -1, left: '-9999px', top: '-9999px' }}>
-        {patientToPrint && <PrintLayout ref={printComponentRef} patient={patientToPrint} />}
+      <div style={{ display: 'none' }}>
+        {patientToPrint && <PrintLayout ref={printComponentRef} patient={patientToPrint} doctor={doctors.find(d => d.id === patientToPrint.doctor_id)} />}
       </div>
 
-      {/* Header Halaman dan Tombol Aksi Utama */}
       <div className="flex items-center justify-between">
         <div>
           <h1 className="text-3xl font-bold text-foreground">Manajemen Pasien</h1>
           <p className="text-muted-foreground">Kelola data pasien dan riwayat pemeriksaan</p>
         </div>
         <div className="flex items-center gap-2">
-            {/* Modal untuk memilih pasien yang akan dicetak */}
             <Dialog open={isPrintModalOpen} onOpenChange={setIsPrintModalOpen}>
               <DialogTrigger asChild>
                 <Button variant="outline"><Printer className="w-4 h-4 mr-2" />Cetak Kartu Pasien</Button>
@@ -400,7 +554,6 @@ export default function Patients() {
               </DialogContent>
             </Dialog>
 
-            {/* Modal untuk menambah pasien baru */}
             <Dialog open={isAddModalOpen} onOpenChange={setIsAddModalOpen}>
                 <DialogTrigger asChild><Button onClick={openAddModal}><Plus className="w-4 h-4 mr-2" />Tambah Pasien</Button></DialogTrigger>
                 <DialogContent className="max-w-3xl">
@@ -409,14 +562,12 @@ export default function Patients() {
                         <DialogDescription>Lengkapi semua detail pasien dan pemeriksaan di bawah ini.</DialogDescription>
                     </DialogHeader>
                     <div className="grid grid-cols-2 gap-x-4 gap-y-5 py-4 max-h-[70vh] overflow-y-auto pr-4">
-                        {/* --- Bagian Data Diri --- */}
                         <div className="space-y-2"><Label htmlFor="name">Nama Lengkap</Label><Input id="name" value={formData.name} onChange={handleInputChange}/></div>
                         <div className="space-y-2"><Label htmlFor="age">Usia</Label><Input id="age" type="number" value={formData.age} onChange={handleInputChange}/></div>
                         <div className="space-y-2"><Label htmlFor="gender">Jenis Kelamin</Label><Select value={formData.gender} onValueChange={(value) => handleSelectChange("gender", value)}><SelectTrigger><SelectValue placeholder="Pilih jenis kelamin" /></SelectTrigger><SelectContent><SelectItem value="Laki-laki">Laki-laki</SelectItem><SelectItem value="Perempuan">Perempuan</SelectItem></SelectContent></Select></div>
                         <div className="space-y-2"><Label htmlFor="phone">Nomor Telepon</Label><Input id="phone" value={formData.phone} onChange={handleInputChange}/></div>
                         <div className="col-span-2 space-y-2"><Label htmlFor="address">Alamat</Label><Textarea id="address" value={formData.address} onChange={handleInputChange}/></div>
                         
-                        {/* --- Bagian Pemeriksaan --- */}
                         <div className="col-span-2 space-y-2 pt-5 border-t mt-3">
                           <Label htmlFor="examination">Pemeriksaan</Label>
                           <Select value={formData.examination} onValueChange={(value) => handleSelectChange("examination", value)}><SelectTrigger><SelectValue placeholder="Pilih jenis pemeriksaan" /></SelectTrigger><SelectContent><SelectItem value="Thorax">Thorax</SelectItem><SelectItem value="Abdomen">Abdomen</SelectItem><SelectItem value="USG Kandungan">USG Kandungan</SelectItem><SelectItem value="Lainnya">Lainnya</SelectItem></SelectContent></Select>
@@ -430,7 +581,6 @@ export default function Patients() {
                         <div className="col-span-2 space-y-2"><Label htmlFor="clinic">Klinis</Label><Textarea id="clinic" placeholder="Masukkan temuan klinis..." value={formData.clinic} onChange={handleInputChange}/></div>
                         <div className="col-span-2 space-y-2"><Label htmlFor="review">Kesan</Label><Textarea id="review" placeholder="Masukkan kesan/kesimpulan..." value={formData.review} onChange={handleInputChange}/></div>
 
-                        {/* --- Bagian Upload Foto --- */}
                         <div className="col-span-2 space-y-2 pt-5 border-t mt-3">
                           <Label>Foto Pasien</Label>
                           <div className="border-2 border-dashed border-muted-foreground/25 rounded-lg p-4">
@@ -444,7 +594,6 @@ export default function Patients() {
         </div>
       </div>
       
-      {/* Kartu untuk Filter Data */}
       <Card>
         <CardContent className="pt-6">
           <div className="flex flex-col sm:flex-row gap-4">
@@ -456,16 +605,15 @@ export default function Patients() {
               <SelectTrigger className="w-full sm:w-48"><SelectValue placeholder="Filter status" /></SelectTrigger>
               <SelectContent>
                 <SelectItem value="all">Semua Status</SelectItem>
-                <SelectItem value="Aktif">Aktif</SelectItem>
-                <SelectItem value="Selesai">Selesai</SelectItem>
-                <SelectItem value="Menunggu">Menunggu</SelectItem>
+                <SelectItem value="aktif">Aktif</SelectItem>
+                <SelectItem value="selesai">Selesai</SelectItem>
+                <SelectItem value="menunggu">Menunggu</SelectItem>
               </SelectContent>
             </Select>
           </div>
         </CardContent>
       </Card>
 
-      {/* Kartu untuk Tabel Utama Pasien */}
       <Card>
         <CardHeader>
           <CardTitle>Daftar Pasien</CardTitle>
@@ -521,7 +669,6 @@ export default function Patients() {
         </CardContent>
       </Card>
 
-      {/* Modal untuk Melihat Detail Pasien */}
       {selectedPatient && (
         <Dialog open={!!selectedPatient} onOpenChange={(open) => !open && closeViewModal()}>
           <DialogContent className="max-w-3xl">
@@ -555,7 +702,7 @@ export default function Patients() {
                     <h3 className="font-semibold mb-2">Detail Pemeriksaan</h3>
                     <div className="space-y-2 text-sm">
                       <div className="flex justify-between"><span className="text-muted-foreground">Jenis Pemeriksaan:</span><span>{selectedPatient.examination || "-"}</span></div>
-                      <div className="flex justify-between"><span className="text-muted-foreground">Dokter PJ:</span><span>{doctors.find(d => d.id === selectedPatient.doctor_id)?.name || "-"}</span></div>
+                      <div className="flex justify-between"><span className="text-muted-foreground">Dokter PJ:</span><span>{selectedPatient.doctors?.name || "-"}</span></div>
                     </div>
                   </div>
                 </div>
@@ -577,7 +724,6 @@ export default function Patients() {
         </Dialog>
       )}
 
-      {/* Modal untuk Mengedit Pasien */}
       {editingPatient && (
         <Dialog open={isEditModalOpen} onOpenChange={setIsEditModalOpen}>
             <DialogContent className="max-w-3xl">
@@ -586,7 +732,6 @@ export default function Patients() {
                     <DialogDescription>Perbarui informasi pasien di bawah ini.</DialogDescription>
                 </DialogHeader>
                 <div className="grid grid-cols-2 gap-x-4 gap-y-5 py-4 max-h-[70vh] overflow-y-auto pr-4">
-                    {/* --- Bagian Data Diri --- */}
                     <div className="space-y-2"><Label htmlFor="name">Nama Lengkap</Label><Input id="name" value={formData.name} onChange={handleInputChange}/></div>
                     <div className="space-y-2"><Label htmlFor="age">Usia</Label><Input id="age" type="number" value={formData.age} onChange={handleInputChange}/></div>
                     <div className="space-y-2"><Label htmlFor="gender">Jenis Kelamin</Label><Select value={formData.gender} onValueChange={(value) => handleSelectChange("gender", value)}><SelectTrigger><SelectValue/></SelectTrigger><SelectContent><SelectItem value="Laki-laki">Laki-laki</SelectItem><SelectItem value="Perempuan">Perempuan</SelectItem></SelectContent></Select></div>
@@ -594,7 +739,6 @@ export default function Patients() {
                     <div className="col-span-2 space-y-2"><Label htmlFor="address">Alamat</Label><Textarea id="address" value={formData.address} onChange={handleInputChange}/></div>
                     <div className="col-span-2 space-y-2"><Label htmlFor="status">Status Pasien</Label><Select value={formData.status} onValueChange={(value) => handleSelectChange("status", value)}><SelectTrigger><SelectValue/></SelectTrigger><SelectContent><SelectItem value="Aktif">Aktif</SelectItem><SelectItem value="Selesai">Selesai</SelectItem><SelectItem value="Menunggu">Menunggu</SelectItem></SelectContent></Select></div>
                     
-                    {/* --- Bagian Pemeriksaan --- */}
                     <div className="col-span-2 space-y-2 pt-5 border-t mt-3">
                       <Label htmlFor="examination">Pemeriksaan</Label>
                       <Select value={formData.examination} onValueChange={(value) => handleSelectChange("examination", value)}>
@@ -624,15 +768,14 @@ export default function Patients() {
         </Dialog>
       )}
 
-      {/* Modal untuk Melihat Gambar */}
       {viewingImageUrl && (
-        <Dialog open={isViewImageModalOpen} onOpenChange={setIsViewImageModalOpen}>
+        <Dialog open={isViewImageModalOpen} onOpenChange={closeImageViewer}>
             <DialogContent className="max-w-3xl">
                 <DialogHeader>
-                    <DialogTitle className="sr-only">Patient Image</DialogTitle>
-                    <DialogDescription className="sr-only">A larger view of the patient's uploaded photo.</DialogDescription>
+                    <DialogTitle className="sr-only">Foto Pasien</DialogTitle>
+                    <DialogDescription className="sr-only">Tampilan besar dari foto pasien.</DialogDescription>
                 </DialogHeader>
-                <img src={viewingImageUrl} alt="Patient" className="w-full h-auto rounded-lg" />
+                <img src={viewingImageUrl} alt="Foto Pasien" className="w-full h-auto rounded-lg" />
             </DialogContent>
         </Dialog>
       )}
