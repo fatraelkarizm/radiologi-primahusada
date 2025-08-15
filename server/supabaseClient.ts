@@ -2,17 +2,14 @@
 import { createClient } from '@supabase/supabase-js'
 import 'dotenv/config'
 
+// Gunakan variabel environment khusus backend
 const supabaseUrl = process.env.VITE_SUPABASE_URL
-const supabaseAnonKey = process.env.VITE_SUPABASE_ANON_KEY
-const supabaseServiceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY // Ambil service key
+const supabaseServiceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY
 
-if (!supabaseUrl || !supabaseAnonKey || !supabaseServiceRoleKey) {
-  throw new Error('Supabase URL, Anon Key, and Service Role Key are required.')
+if (!supabaseUrl || !supabaseServiceRoleKey) {
+  throw new Error('Supabase URL and Service Role Key are required for the admin client.')
 }
 
-// Client ini untuk operasi biasa (jika dibutuhkan)
-export const supabase = createClient(supabaseUrl, supabaseAnonKey)
-
 // Client ADMIN ini khusus untuk operasi di backend yang butuh hak akses penuh
-// Client ini akan melewati semua RLS
+// dan bisa melewati semua aturan RLS (Row Level Security).
 export const supabaseAdmin = createClient(supabaseUrl, supabaseServiceRoleKey)

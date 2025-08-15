@@ -6,7 +6,6 @@ body[style*="pointer-events: none"]:not(:has([role="dialog"])) {
   pointer-events: auto !important;
 }
 
-
 @layer base {
   /**
    * Tailwind CSS theme
@@ -32,8 +31,8 @@ body[style*="pointer-events: none"]:not(:has([role="dialog"])) {
     --muted: 210 40% 96%;
     --muted-foreground: 215.3 16.3% 46.9%;
 
-    --accent: 142 71% 45%;
-    --accent-foreground: 0 0% 98%;
+    --accent: 203 89% 53%; /* Diubah menjadi sama seperti --primary */
+    --accent-foreground: 0 0% 98%; /* Sudah sama dengan --primary-foreground */
 
     --destructive: 0 84.2% 60.2%;
     --destructive-foreground: 0 0% 98%;
@@ -80,8 +79,8 @@ body[style*="pointer-events: none"]:not(:has([role="dialog"])) {
     --muted: 217.2 32.6% 17.5%;
     --muted-foreground: 215 20.2% 65.1%;
 
-    --accent: 142 71% 45%;
-    --accent-foreground: 0 0% 98%;
+    --accent: 203 89% 53%; /* Diubah menjadi sama seperti --primary */
+    --accent-foreground: 0 0% 98%; /* Sudah sama dengan --primary-foreground */
 
     --destructive: 0 62.8% 30.6%;
     --destructive-foreground: 210 40% 98%;

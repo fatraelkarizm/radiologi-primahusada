@@ -121,7 +121,7 @@ export default function DashboardLayout() {
                   "w-full justify-start gap-3 h-12 text-left",
                   isCurrent
                     ? "bg-primary text-primary-foreground"
-                    : "text-muted-foreground hover:text-foreground",
+                    : "text-muted-foreground hover:bg-primary hover:text-primary-foreground",
                 )}
                 onClick={() => {
                   navigate(item.href);
@@ -159,12 +159,7 @@ export default function DashboardLayout() {
               </Button>
 
               <div className="relative">
-                <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-                <input
-                  type="text"
-                  placeholder="Cari pasien, dokter, atau hasil..."
-                  className="pl-10 pr-4 py-2 w-80 border border-input rounded-lg bg-background text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring"
-                />
+                <span className="font-bold">Halo, Admin Radiologi PrimaHusada</span> 
               </div>
             </div>
 

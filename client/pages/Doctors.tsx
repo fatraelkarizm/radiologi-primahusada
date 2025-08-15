@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import {
   Card,
   CardContent,
@@ -50,108 +50,182 @@ import {
   Edit,
   Trash2,
   UserCheck,
-  Calendar,
-  Clock,
-  Stethoscope,
-  GraduationCap,
+  Phone,
   Printer,
 } from "lucide-react";
 
-// Sample doctors data
-const doctorsData = [
-  {
-    id: "DR001",
-    name: "Dr. Sari Indah",
-    specialization: "Radiologi",
-    license: "STR.12345678",
-    phone: "081234567890",
-    email: "sari.indah@radiocare.com",
-    experience: 8,
-    status: "Aktif",
-    schedule: "Senin - Jumat, 08:00 - 16:00",
-    patientsToday: 12,
-    avatar: "/avatars/doctor1.jpg",
-  },
-  {
-    id: "DR002",
-    name: "Dr. Budi Santoso",
-    specialization: "Patologi",
-    license: "STR.87654321",
-    phone: "081234567891",
-    email: "budi.santoso@radiocare.com",
-    experience: 12,
-    status: "Aktif",
-    schedule: "Senin - Sabtu, 07:00 - 15:00",
-    patientsToday: 8,
-    avatar: "/avatars/doctor2.jpg",
-  },
-  {
-    id: "DR003",
-    name: "Dr. Andi Pratama",
-    specialization: "Dokter Umum",
-    license: "STR.11223344",
-    phone: "081234567892",
-    email: "andi.pratama@radiocare.com",
-    experience: 5,
-    status: "Cuti",
-    schedule: "Selasa - Sabtu, 09:00 - 17:00",
-    patientsToday: 0,
-    avatar: "/avatars/doctor3.jpg",
-  },
-  {
-    id: "DR004",
-    name: "Dr. Maya Kusuma",
-    specialization: "Radiologi",
-    license: "STR.44332211",
-    phone: "081234567893",
-    email: "maya.kusuma@radiocare.com",
-    experience: 6,
-    status: "Aktif",
-    schedule: "Rabu - Minggu, 08:00 - 16:00",
-    patientsToday: 15,
-    avatar: "/avatars/doctor4.jpg",
-  },
-];
+// Tipe Data untuk Dokter
+type Doctor = {
+  id: number;
+  name: string;
+  specialization: string;
+  license_number: string;
+  phone: string;
+  email: string;
+  experience: number;
+  status: string;
+  avatar?: string; // Avatar opsional
+};
 
 export default function Doctors() {
+  // State Management
+  const [doctorsData, setDoctorsData] = useState<Doctor[]>([]);
   const [searchTerm, setSearchTerm] = useState("");
   const [statusFilter, setStatusFilter] = useState("all");
   const [specializationFilter, setSpecializationFilter] = useState("all");
+  
+  // State untuk kontrol modal
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
-  const [selectedDoctor, setSelectedDoctor] = useState<any>(null);
+  const [isEditModalOpen, setIsEditModalOpen] = useState(false);
+  const [selectedDoctor, setSelectedDoctor] = useState<Doctor | null>(null);
+  const [editingDoctor, setEditingDoctor] = useState<Doctor | null>(null);
+  
+  // State untuk data form
+  const [formData, setFormData] = useState({
+    name: "",
+    specialization: "",
+    license_number: "",
+    phone: "",
+    email: "",
+    status: "Aktif",
+    experience: "",
+  });
 
+  // Fetch data dokter dari API
+  const fetchDoctors = async () => {
+    try {
+      const response = await fetch("/api/doctors");
+      if (!response.ok) throw new Error("Gagal mengambil data dokter");
+      const data = await response.json();
+      setDoctorsData(data);
+    } catch (error) {
+      console.error(error);
+      // Tampilkan notifikasi error jika perlu
+    }
+  };
+
+  useEffect(() => {
+    fetchDoctors();
+  }, []);
+
+  // Handler untuk input form
+  const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const { id, value } = e.target;
+    setFormData((prev) => ({ ...prev, [id]: value }));
+  };
+
+  const handleSelectChange = (id: string, value: string) => {
+    setFormData((prev) => ({ ...prev, [id]: value }));
+  };
+
+  // Handler untuk Submit (Tambah Dokter)
+  const handleSubmit = async () => {
+    if (!formData.name || !formData.specialization || !formData.license_number) {
+        alert("Nama, Spesialisasi, dan Nomor STR wajib diisi!");
+        return;
+    }
+    try {
+        const response = await fetch("/api/doctors", {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(formData)
+        });
+        if (!response.ok) throw new Error(await response.text());
+        alert("Dokter baru berhasil ditambahkan.");
+        closeAddModal();
+        fetchDoctors(); // Refresh data
+    } catch (error) {
+        console.error("Error:", error);
+        alert((error as Error).message);
+    }
+  };
+
+  // Handler untuk Update (Edit Dokter)
+  const handleUpdate = async () => {
+    if (!editingDoctor) return;
+    try {
+        const response = await fetch(`/api/doctors/${editingDoctor.id}`, {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(formData)
+        });
+        if (!response.ok) throw new Error(await response.text());
+        alert("Data dokter berhasil diupdate.");
+        closeEditModal();
+        fetchDoctors(); // Refresh data
+    } catch (error) {
+        console.error("Error:", error);
+        alert((error as Error).message);
+    }
+  };
+
+  // Handler untuk Hapus Dokter
+  const handleDelete = async (doctorId: number) => {
+    if (!window.confirm("Apakah Anda yakin ingin menghapus data dokter ini?")) return;
+    try {
+        const response = await fetch(`/api/doctors/${doctorId}`, { method: 'DELETE' });
+        if (!response.ok) throw new Error(await response.text());
+        alert("Dokter berhasil dihapus.");
+        fetchDoctors(); // Refresh data
+    } catch (error) {
+        console.error("Error:", error);
+        alert((error as Error).message);
+    }
+  };
+
+
+  // Logika Filter
   const filteredDoctors = doctorsData.filter((doctor) => {
     const matchesSearch =
       doctor.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      doctor.id.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      String(doctor.id).toLowerCase().includes(searchTerm.toLowerCase()) ||
       doctor.specialization.toLowerCase().includes(searchTerm.toLowerCase());
     const matchesStatus =
-      statusFilter === "all" || doctor.status.toLowerCase() === statusFilter;
+      statusFilter === "all" || doctor.status.toLowerCase() === statusFilter.toLowerCase();
     const matchesSpecialization =
       specializationFilter === "all" ||
-      doctor.specialization.toLowerCase() === specializationFilter;
+      doctor.specialization.toLowerCase() === specializationFilter.toLowerCase();
     return matchesSearch && matchesStatus && matchesSpecialization;
   });
 
+  // Fungsi utilitas
   const getStatusColor = (status: string) => {
     switch (status) {
-      case "Aktif":
-        return "bg-green-100 text-green-800 border-green-200";
-      case "Cuti":
-        return "bg-yellow-100 text-yellow-800 border-yellow-200";
-      case "Tidak Aktif":
-        return "bg-red-100 text-red-800 border-red-200";
-      default:
-        return "bg-gray-100 text-gray-800 border-gray-200";
+      case "Aktif": return "bg-green-100 text-green-800 border-green-200";
+      case "Cuti": return "bg-yellow-100 text-yellow-800 border-yellow-200";
+      default: return "bg-gray-100 text-gray-800 border-gray-200";
     }
   };
 
   const getInitials = (name: string) => {
-    return name
-      .split(" ")
-      .map((n) => n[0])
-      .join("")
-      .toUpperCase();
+    return name.split(" ").map((n) => n[0]).join("").toUpperCase();
+  };
+
+  // Fungsi Kontrol Modal
+  const openAddModal = () => {
+    setFormData({
+      name: "", specialization: "", license_number: "", phone: "", email: "", status: "Aktif", experience: "",
+    });
+    setIsAddModalOpen(true);
+  };
+  const closeAddModal = () => setIsAddModalOpen(false);
+
+  const openEditModal = (doctor: Doctor) => {
+    setEditingDoctor(doctor);
+    setFormData({
+      name: doctor.name,
+      specialization: doctor.specialization,
+      license_number: doctor.license_number,
+      phone: doctor.phone,
+      email: doctor.email,
+      status: doctor.status,
+      experience: String(doctor.experience),
+    });
+    setIsEditModalOpen(true);
+  };
+  const closeEditModal = () => {
+    setIsEditModalOpen(false);
+    setEditingDoctor(null);
   };
 
   return (
@@ -159,214 +233,81 @@ export default function Doctors() {
       {/* Header */}
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-3xl font-bold text-foreground">
-            Manajemen Dokter
-          </h1>
-          <p className="text-muted-foreground">
-            Kelola data dokter dan jadwal praktik
-          </p>
+          <h1 className="text-3xl font-bold text-foreground">Manajemen Dokter</h1>
+          <p className="text-muted-foreground">Kelola data dokter dan jadwal praktik</p>
         </div>
         <div className="flex items-center gap-2">
-          <Button variant="outline">
-            <Printer className="w-4 h-4 mr-2" />
-            Cetak
-          </Button>
+          <Button variant="outline"><Printer className="w-4 h-4 mr-2" />Cetak</Button>
           <Dialog open={isAddModalOpen} onOpenChange={setIsAddModalOpen}>
-            <DialogTrigger asChild>
-              <Button>
-                <Plus className="w-4 h-4 mr-2" />
-                Tambah Dokter
-              </Button>
-            </DialogTrigger>
+            <DialogTrigger asChild><Button onClick={openAddModal}><Plus className="w-4 h-4 mr-2" />Tambah Dokter</Button></DialogTrigger>
             <DialogContent className="max-w-2xl">
               <DialogHeader>
                 <DialogTitle>Tambah Dokter Baru</DialogTitle>
-                <DialogDescription>
-                  Masukkan informasi lengkap dokter baru
-                </DialogDescription>
+                <DialogDescription>Masukkan informasi lengkap dokter baru</DialogDescription>
               </DialogHeader>
               <div className="grid grid-cols-2 gap-4 py-4">
-                <div className="space-y-2">
-                  <Label htmlFor="doctor-name">Nama Lengkap</Label>
-                  <Input id="doctor-name" placeholder="Dr. Nama Lengkap" />
-                </div>
+                <div className="space-y-2"><Label htmlFor="name">Nama Lengkap</Label><Input id="name" value={formData.name} onChange={handleInputChange} placeholder="Dr. Nama Lengkap"/></div>
+                
+                {/* --- PERUBAHAN DI SINI --- */}
                 <div className="space-y-2">
                   <Label htmlFor="specialization">Spesialisasi</Label>
-                  <Select>
-                    <SelectTrigger>
-                      <SelectValue placeholder="Pilih spesialisasi" />
-                    </SelectTrigger>
+                  <Select value={formData.specialization} onValueChange={(value) => handleSelectChange("specialization", value)}>
+                    <SelectTrigger><SelectValue placeholder="Pilih spesialisasi"/></SelectTrigger>
                     <SelectContent>
-                      <SelectItem value="radiologi">Radiologi</SelectItem>
-                      <SelectItem value="patologi">Patologi</SelectItem>
-                      <SelectItem value="dokter-umum">Dokter Umum</SelectItem>
-                      <SelectItem value="kardiologi">Kardiologi</SelectItem>
+                      <SelectItem value="Radiologi">Radiologi</SelectItem>
+                      <SelectItem value="Patologi">Patologi</SelectItem>
+                      <SelectItem value="Dokter Umum">Dokter Umum</SelectItem>
                     </SelectContent>
                   </Select>
                 </div>
-                <div className="space-y-2">
-                  <Label htmlFor="license">Nomor STR</Label>
-                  <Input id="license" placeholder="STR.12345678" />
-                </div>
-                <div className="space-y-2">
-                  <Label htmlFor="doctor-phone">Nomor Telepon</Label>
-                  <Input id="doctor-phone" placeholder="081234567890" />
-                </div>
-                <div className="col-span-2 space-y-2">
-                  <Label htmlFor="doctor-email">Email</Label>
-                  <Input
-                    id="doctor-email"
-                    type="email"
-                    placeholder="dokter@radiocare.com"
-                  />
-                </div>
-                <div className="space-y-2">
-                  <Label htmlFor="experience">Pengalaman (tahun)</Label>
-                  <Input id="experience" type="number" placeholder="5" />
-                </div>
-                <div className="space-y-2">
-                  <Label htmlFor="status">Status</Label>
-                  <Select>
-                    <SelectTrigger>
-                      <SelectValue placeholder="Pilih status" />
-                    </SelectTrigger>
+                {/* --- AKHIR PERUBAHAN --- */}
+
+                <div className="space-y-2"><Label htmlFor="license_number">Nomor Lisensi Spesialisasi</Label><Input id="license_number" value={formData.license_number} onChange={handleInputChange} placeholder="12345678"/></div>
+                <div className="space-y-2"><Label htmlFor="phone">Nomor Telepon</Label><Input id="phone" value={formData.phone} onChange={handleInputChange} placeholder="081234567890"/></div>
+                <div className="col-span-2 space-y-2"><Label htmlFor="email">Email</Label><Input id="email" type="email" value={formData.email} onChange={handleInputChange} placeholder="dokter@radiocare.com"/></div>
+                <div className="space-y-2"><Label htmlFor="experience">Pengalaman (tahun)</Label><Input id="experience" type="number" value={formData.experience} onChange={handleInputChange} placeholder="5"/></div>
+                <div className="space-y-2"><Label htmlFor="status">Status</Label>
+                  <Select value={formData.status} onValueChange={(value) => handleSelectChange("status", value)}>
+                    <SelectTrigger><SelectValue/></SelectTrigger>
                     <SelectContent>
-                      <SelectItem value="aktif">Aktif</SelectItem>
-                      <SelectItem value="cuti">Cuti</SelectItem>
-                      <SelectItem value="tidak-aktif">Tidak Aktif</SelectItem>
+                      <SelectItem value="Aktif">Aktif</SelectItem>
+                      <SelectItem value="Cuti">Cuti</SelectItem>
                     </SelectContent>
                   </Select>
                 </div>
               </div>
               <div className="flex justify-end gap-2">
-                <Button
-                  variant="outline"
-                  onClick={() => setIsAddModalOpen(false)}
-                >
-                  Batal
-                </Button>
-                <Button onClick={() => setIsAddModalOpen(false)}>
-                  Simpan Dokter
-                </Button>
+                <Button variant="outline" onClick={closeAddModal}>Batal</Button>
+                <Button onClick={handleSubmit}>Simpan Dokter</Button>
               </div>
             </DialogContent>
           </Dialog>
         </div>
       </div>
-
-      {/* Stats Cards */}
-      <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Total Dokter</CardTitle>
-            <UserCheck className="h-4 w-4 text-muted-foreground" />
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold">{doctorsData.length}</div>
-            <p className="text-xs text-muted-foreground">
-              {doctorsData.filter((d) => d.status === "Aktif").length} dokter
-              aktif
-            </p>
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">
-              Bertugas Hari Ini
-            </CardTitle>
-            <Calendar className="h-4 w-4 text-muted-foreground" />
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold">
-              {doctorsData.filter((d) => d.status === "Aktif").length}
-            </div>
-            <p className="text-xs text-muted-foreground">
-              Dari {doctorsData.length} total dokter
-            </p>
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">
-              Pasien Hari Ini
-            </CardTitle>
-            <Stethoscope className="h-4 w-4 text-muted-foreground" />
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold">
-              {doctorsData.reduce(
-                (sum, doctor) => sum + doctor.patientsToday,
-                0,
-              )}
-            </div>
-            <p className="text-xs text-muted-foreground">
-              Total pemeriksaan hari ini
-            </p>
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">
-              Rata-rata Pengalaman
-            </CardTitle>
-            <GraduationCap className="h-4 w-4 text-muted-foreground" />
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold">
-              {Math.round(
-                doctorsData.reduce(
-                  (sum, doctor) => sum + doctor.experience,
-                  0,
-                ) / doctorsData.length,
-              )}
-            </div>
-            <p className="text-xs text-muted-foreground">tahun pengalaman</p>
-          </CardContent>
-        </Card>
-      </div>
-
+      
       {/* Filters */}
       <Card>
-        <CardHeader>
-          <CardTitle>Filter & Pencarian</CardTitle>
-        </CardHeader>
-        <CardContent>
+        <CardContent className="pt-6">
           <div className="flex flex-col sm:flex-row gap-4">
             <div className="relative flex-1">
               <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-              <Input
-                placeholder="Cari berdasarkan nama, ID, atau spesialisasi..."
-                value={searchTerm}
-                onChange={(e) => setSearchTerm(e.target.value)}
-                className="pl-10"
-              />
+              <Input placeholder="Cari nama, ID, atau spesialisasi..." value={searchTerm} onChange={(e) => setSearchTerm(e.target.value)} className="pl-10"/>
             </div>
             <Select value={statusFilter} onValueChange={setStatusFilter}>
-              <SelectTrigger className="w-48">
-                <SelectValue placeholder="Filter status" />
-              </SelectTrigger>
+              <SelectTrigger className="w-full sm:w-48"><SelectValue placeholder="Filter status" /></SelectTrigger>
               <SelectContent>
                 <SelectItem value="all">Semua Status</SelectItem>
-                <SelectItem value="aktif">Aktif</SelectItem>
-                <SelectItem value="cuti">Cuti</SelectItem>
-                <SelectItem value="tidak aktif">Tidak Aktif</SelectItem>
+                <SelectItem value="Aktif">Aktif</SelectItem>
+                <SelectItem value="Cuti">Cuti</SelectItem>
               </SelectContent>
             </Select>
-            <Select
-              value={specializationFilter}
-              onValueChange={setSpecializationFilter}
-            >
-              <SelectTrigger className="w-48">
-                <SelectValue placeholder="Filter spesialisasi" />
-              </SelectTrigger>
+            <Select value={specializationFilter} onValueChange={setSpecializationFilter}>
+              <SelectTrigger className="w-full sm:w-48"><SelectValue placeholder="Filter spesialisasi" /></SelectTrigger>
               <SelectContent>
                 <SelectItem value="all">Semua Spesialisasi</SelectItem>
-                <SelectItem value="radiologi">Radiologi</SelectItem>
-                <SelectItem value="patologi">Patologi</SelectItem>
-                <SelectItem value="dokter umum">Dokter Umum</SelectItem>
+                <SelectItem value="Radiologi">Radiologi</SelectItem>
+                <SelectItem value="Patologi">Patologi</SelectItem>
+                <SelectItem value="Dokter Umum">Dokter Umum</SelectItem>
               </SelectContent>
             </Select>
           </div>
@@ -377,9 +318,7 @@ export default function Doctors() {
       <Card>
         <CardHeader>
           <CardTitle>Daftar Dokter</CardTitle>
-          <CardDescription>
-            Total {filteredDoctors.length} dokter ditemukan
-          </CardDescription>
+          <CardDescription>Total {filteredDoctors.length} dokter ditemukan</CardDescription>
         </CardHeader>
         <CardContent>
           <Table>
@@ -388,10 +327,9 @@ export default function Doctors() {
                 <TableHead>Dokter</TableHead>
                 <TableHead>Spesialisasi</TableHead>
                 <TableHead>STR</TableHead>
-                <TableHead>Pengalaman</TableHead>
-                <TableHead>Pasien Hari Ini</TableHead>
+                <TableHead>Kontak</TableHead>
                 <TableHead>Status</TableHead>
-                <TableHead>Aksi</TableHead>
+                <TableHead className="text-right">Aksi</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -399,64 +337,26 @@ export default function Doctors() {
                 <TableRow key={doctor.id}>
                   <TableCell>
                     <div className="flex items-center gap-3">
-                      <Avatar>
-                        <AvatarImage src={doctor.avatar} alt={doctor.name} />
-                        <AvatarFallback>
-                          {getInitials(doctor.name)}
-                        </AvatarFallback>
-                      </Avatar>
+                      <Avatar><AvatarImage src={doctor.avatar} alt={doctor.name} /><AvatarFallback>{getInitials(doctor.name)}</AvatarFallback></Avatar>
                       <div>
                         <div className="font-medium">{doctor.name}</div>
-                        <div className="text-sm text-muted-foreground">
-                          {doctor.email}
-                        </div>
+                        <div className="text-sm text-muted-foreground">{doctor.email}</div>
                       </div>
                     </div>
                   </TableCell>
                   <TableCell>{doctor.specialization}</TableCell>
-                  <TableCell className="font-mono text-sm">
-                    {doctor.license}
-                  </TableCell>
-                  <TableCell>{doctor.experience} tahun</TableCell>
-                  <TableCell>
-                    <div className="flex items-center">
-                      <Clock className="w-3 h-3 mr-1" />
-                      {doctor.patientsToday} pasien
-                    </div>
-                  </TableCell>
-                  <TableCell>
-                    <Badge className={getStatusColor(doctor.status)}>
-                      {doctor.status}
-                    </Badge>
-                  </TableCell>
-                  <TableCell>
+                  <TableCell className="font-mono text-sm">{doctor.license_number}</TableCell>
+                  <TableCell><div className="flex items-center"><Phone className="w-3 h-3 mr-1"/>{doctor.phone}</div></TableCell>
+                  <TableCell><Badge className={getStatusColor(doctor.status)}>{doctor.status}</Badge></TableCell>
+                  <TableCell className="text-right">
                     <DropdownMenu>
-                      <DropdownMenuTrigger asChild>
-                        <Button variant="ghost" className="h-8 w-8 p-0">
-                          <MoreHorizontal className="h-4 w-4" />
-                        </Button>
-                      </DropdownMenuTrigger>
+                      <DropdownMenuTrigger asChild><Button variant="ghost" className="h-8 w-8 p-0"><MoreHorizontal className="h-4 w-4" /></Button></DropdownMenuTrigger>
                       <DropdownMenuContent align="end">
                         <DropdownMenuLabel>Aksi</DropdownMenuLabel>
-                        <DropdownMenuItem
-                          onClick={() => setSelectedDoctor(doctor)}
-                        >
-                          <Eye className="mr-2 h-4 w-4" />
-                          Lihat Detail
-                        </DropdownMenuItem>
-                        <DropdownMenuItem>
-                          <Edit className="mr-2 h-4 w-4" />
-                          Edit
-                        </DropdownMenuItem>
-                        <DropdownMenuItem>
-                          <Calendar className="mr-2 h-4 w-4" />
-                          Jadwal
-                        </DropdownMenuItem>
+                        <DropdownMenuItem onClick={() => setSelectedDoctor(doctor)}><Eye className="mr-2 h-4 w-4"/>Lihat Detail</DropdownMenuItem>
+                        <DropdownMenuItem onClick={() => openEditModal(doctor)}><Edit className="mr-2 h-4 w-4"/>Edit</DropdownMenuItem>
                         <DropdownMenuSeparator />
-                        <DropdownMenuItem className="text-red-600">
-                          <Trash2 className="mr-2 h-4 w-4" />
-                          Hapus
-                        </DropdownMenuItem>
+                        <DropdownMenuItem className="text-red-600 focus:text-red-500" onClick={() => handleDelete(doctor.id)}><Trash2 className="mr-2 h-4 w-4"/>Hapus</DropdownMenuItem>
                       </DropdownMenuContent>
                     </DropdownMenu>
                   </TableCell>
@@ -469,89 +369,76 @@ export default function Doctors() {
 
       {/* Doctor Detail Modal */}
       {selectedDoctor && (
-        <Dialog
-          open={!!selectedDoctor}
-          onOpenChange={() => setSelectedDoctor(null)}
-        >
-          <DialogContent className="max-w-3xl">
+        <Dialog open={!!selectedDoctor} onOpenChange={() => setSelectedDoctor(null)}>
+          <DialogContent className="max-w-md">
             <DialogHeader>
-              <DialogTitle>Detail Dokter: {selectedDoctor.name}</DialogTitle>
-              <DialogDescription>
-                Informasi lengkap dan jadwal praktik dokter
-              </DialogDescription>
+              <DialogTitle>Detail Dokter</DialogTitle>
             </DialogHeader>
-            <div className="grid grid-cols-2 gap-6 py-4">
-              <div className="space-y-4">
-                <div className="flex items-center gap-4">
-                  <Avatar className="w-16 h-16">
-                    <AvatarImage
-                      src={selectedDoctor.avatar}
-                      alt={selectedDoctor.name}
-                    />
-                    <AvatarFallback className="text-lg">
-                      {getInitials(selectedDoctor.name)}
-                    </AvatarFallback>
-                  </Avatar>
+            <div className="py-4 space-y-4">
+                <div className="flex flex-col items-center gap-4">
+                  <Avatar className="w-24 h-24"><AvatarImage src={selectedDoctor.avatar} alt={selectedDoctor.name} /><AvatarFallback className="text-3xl">{getInitials(selectedDoctor.name)}</AvatarFallback></Avatar>
                   <div>
-                    <h3 className="font-semibold text-lg">
-                      {selectedDoctor.name}
-                    </h3>
-                    <p className="text-muted-foreground">
-                      {selectedDoctor.specialization}
-                    </p>
-                    <Badge className={getStatusColor(selectedDoctor.status)}>
-                      {selectedDoctor.status}
-                    </Badge>
+                    <h3 className="font-semibold text-xl text-center">{selectedDoctor.name}</h3>
+                    <p className="text-muted-foreground text-center">{selectedDoctor.specialization}</p>
+                    <div className="text-center mt-2"><Badge className={getStatusColor(selectedDoctor.status)}>{selectedDoctor.status}</Badge></div>
                   </div>
                 </div>
                 <div className="space-y-2 text-sm">
-                  <div className="flex justify-between">
-                    <span className="text-muted-foreground">ID Dokter:</span>
-                    <span>{selectedDoctor.id}</span>
-                  </div>
-                  <div className="flex justify-between">
-                    <span className="text-muted-foreground">STR:</span>
-                    <span className="font-mono">{selectedDoctor.license}</span>
-                  </div>
-                  <div className="flex justify-between">
-                    <span className="text-muted-foreground">Pengalaman:</span>
-                    <span>{selectedDoctor.experience} tahun</span>
-                  </div>
-                  <div className="flex justify-between">
-                    <span className="text-muted-foreground">Telepon:</span>
-                    <span>{selectedDoctor.phone}</span>
-                  </div>
-                  <div className="flex justify-between">
-                    <span className="text-muted-foreground">Email:</span>
-                    <span>{selectedDoctor.email}</span>
-                  </div>
+                  <div className="flex justify-between"><span className="text-muted-foreground">ID Dokter:</span><span>{String(selectedDoctor.id)}</span></div>
+                  <div className="flex justify-between"><span className="text-muted-foreground">Nomor STR:</span><span className="font-mono">{selectedDoctor.license_number}</span></div>
+                  <div className="flex justify-between"><span className="text-muted-foreground">Pengalaman:</span><span>{selectedDoctor.experience} tahun</span></div>
+                  <div className="flex justify-between"><span className="text-muted-foreground">Telepon:</span><span>{selectedDoctor.phone}</span></div>
+                  <div className="flex justify-between"><span className="text-muted-foreground">Email:</span><span>{selectedDoctor.email}</span></div>
                 </div>
-              </div>
-              <div className="space-y-4">
-                <div>
-                  <h3 className="font-semibold mb-2">Jadwal Praktik</h3>
-                  <p className="text-sm text-muted-foreground">
-                    {selectedDoctor.schedule}
-                  </p>
-                </div>
-                <div>
-                  <h3 className="font-semibold mb-2">Statistik Hari Ini</h3>
-                  <div className="text-sm space-y-1">
-                    <div className="flex justify-between">
-                      <span className="text-muted-foreground">Pasien:</span>
-                      <span>{selectedDoctor.patientsToday}</span>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </div>
-            <div className="flex justify-end gap-2">
-              <Button variant="outline" onClick={() => setSelectedDoctor(null)}>
-                Tutup
-              </Button>
-              <Button>Edit Dokter</Button>
             </div>
           </DialogContent>
+        </Dialog>
+      )}
+
+      {/* Edit Doctor Modal */}
+       {editingDoctor && (
+        <Dialog open={isEditModalOpen} onOpenChange={setIsEditModalOpen}>
+            <DialogContent className="max-w-2xl">
+              <DialogHeader>
+                <DialogTitle>Edit Data Dokter: {editingDoctor.name}</DialogTitle>
+                <DialogDescription>Perbarui informasi dokter di bawah ini.</DialogDescription>
+              </DialogHeader>
+               <div className="grid grid-cols-2 gap-4 py-4">
+                <div className="space-y-2"><Label htmlFor="name">Nama Lengkap</Label><Input id="name" value={formData.name} onChange={handleInputChange}/></div>
+                
+                {/* --- PERUBAHAN DI SINI JUGA --- */}
+                <div className="space-y-2">
+                  <Label htmlFor="specialization">Spesialisasi</Label>
+                   <Select value={formData.specialization} onValueChange={(value) => handleSelectChange("specialization", value)}>
+                    <SelectTrigger><SelectValue placeholder="Pilih spesialisasi"/></SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="Radiologi">Radiologi</SelectItem>
+                      <SelectItem value="Patologi">Patologi</SelectItem>
+                      <SelectItem value="Dokter Umum">Dokter Umum</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+                {/* --- AKHIR PERUBAHAN --- */}
+
+                <div className="space-y-2"><Label htmlFor="license_number">Nomor STR</Label><Input id="license_number" value={formData.license_number} onChange={handleInputChange}/></div>
+                <div className="space-y-2"><Label htmlFor="phone">Nomor Telepon</Label><Input id="phone" value={formData.phone} onChange={handleInputChange}/></div>
+                <div className="col-span-2 space-y-2"><Label htmlFor="email">Email</Label><Input id="email" type="email" value={formData.email} onChange={handleInputChange}/></div>
+                <div className="space-y-2"><Label htmlFor="experience">Pengalaman (tahun)</Label><Input id="experience" type="number" value={formData.experience} onChange={handleInputChange}/></div>
+                <div className="space-y-2"><Label htmlFor="status">Status</Label>
+                  <Select value={formData.status} onValueChange={(value) => handleSelectChange("status", value)}>
+                    <SelectTrigger><SelectValue/></SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="Aktif">Aktif</SelectItem>
+                      <SelectItem value="Cuti">Cuti</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+              </div>
+              <div className="flex justify-end gap-2">
+                <Button variant="outline" onClick={closeEditModal}>Batal</Button>
+                <Button onClick={handleUpdate}>Simpan Perubahan</Button>
+              </div>
+            </DialogContent>
         </Dialog>
       )}
     </div>
