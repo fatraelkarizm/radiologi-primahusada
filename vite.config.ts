@@ -30,8 +30,11 @@ function expressPlugin(): Plugin {
     name: "express-plugin",
     apply: "serve",
     configureServer(server) {
-      const app = createServer();
-      server.middlewares.use(app);
+      // Import hanya saat serve
+      import("./server").then(({ createServer }) => {
+        const app = createServer();
+        server.middlewares.use(app);
+      });
     },
   };
 }
