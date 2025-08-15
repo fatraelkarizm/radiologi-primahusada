@@ -1,13 +1,13 @@
-// server/supabaseClient.ts
+// client/lib/supabaseClient.ts
 import { createClient } from '@supabase/supabase-js'
-import 'dotenv/config'
 
-// Gunakan variabel environment khusus backend
-const supabaseUrl = process.env.VITE_SUPABASE_URL
-const supabaseServiceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY
+// Mengambil variabel environment dari Vite (khusus frontend)
+const supabaseUrl = import.meta.env.VITE_SUPABASE_URL;
+const supabaseAnonKey = import.meta.env.VITE_SUPABASE_ANON_KEY;
 
-if (!supabaseUrl || !supabaseServiceRoleKey) {
-  throw new Error('Supabase URL and Service Role Key are required for the admin client.')
+if (!supabaseUrl || !supabaseAnonKey) {
+  throw new Error('Pastikan VITE_SUPABASE_URL dan VITE_SUPABASE_ANON_KEY sudah diatur di file .env Anda')
 }
 
-export const supabaseAdmin = createClient(supabaseUrl, supabaseServiceRoleKey)
+// Client ini aman digunakan di sisi frontend (browser)
+export const supabase = createClient(supabaseUrl, supabaseAnonKey)

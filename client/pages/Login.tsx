@@ -1,10 +1,17 @@
 import { useState } from "react";
-import { useNavigate } from "react-router-dom";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Link, useNavigate } from "react-router-dom";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
-import { supabaseAdmin } from "@/lib/supabaseClient";
+// --- PERUBAHAN DI SINI ---
+import { supabase } from "@/lib/supabaseClient"; // Impor client frontend yang benar
 import { Activity } from "lucide-react";
 
 export default function LoginPage() {
@@ -19,7 +26,9 @@ export default function LoginPage() {
     setLoading(true);
     setError(null);
 
-    const { error } = await supabaseAdmin.auth.signInWithPassword({
+    // --- PERUBAHAN DI SINI ---
+    // Gunakan 'supabase', bukan 'supabaseAdmin'
+    const { error } = await supabase.auth.signInWithPassword({
       email,
       password,
     });
@@ -36,9 +45,9 @@ export default function LoginPage() {
     <div className="min-h-screen bg-background flex items-center justify-center p-4">
       <Card className="w-full max-w-sm">
         <CardHeader className="text-center">
-            <div className="mx-auto w-16 h-16 bg-primary rounded-lg flex items-center justify-center mb-4">
-              <Activity className="w-8 h-8 text-primary-foreground" />
-            </div>
+          <div className="mx-auto w-16 h-16 bg-primary rounded-lg flex items-center justify-center mb-4">
+            <Activity className="w-8 h-8 text-primary-foreground" />
+          </div>
           <CardTitle className="text-2xl">RadioCare</CardTitle>
           <CardDescription>
             Masukkan kredensial Anda untuk masuk ke sistem.
@@ -74,6 +83,12 @@ export default function LoginPage() {
               {loading ? "Memproses..." : "Login"}
             </Button>
           </form>
+          <div className="mt-4 text-center text-sm">
+            Belum punya akun?{" "}
+            <Link to="/register" className="underline">
+              Daftar di sini
+            </Link>
+          </div>
         </CardContent>
       </Card>
     </div>
