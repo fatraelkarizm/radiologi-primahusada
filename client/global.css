@@ -2,6 +2,11 @@
 @tailwind components;
 @tailwind utilities;
 
+body[style*="pointer-events: none"]:not(:has([role="dialog"])) {
+  pointer-events: auto !important;
+}
+
+
 @layer base {
   /**
    * Tailwind CSS theme
@@ -141,3 +146,22 @@
     height: 200px !important;
   }
 }
+
+/* @media print {
+  @page {
+    size: A4;
+    margin: 0;
+  }
+
+  body {
+    margin: 0;
+  }
+
+  body > *:not(.print-container) {
+    display: none;
+  }
+
+    .print-container {
+    display: block;
+  }
+} */

@@ -1,4 +1,4 @@
-import { useState, useRef } from "react";
+import { useState, useRef, useEffect } from "react";
 import {
   Card,
   CardContent,
@@ -44,13 +44,11 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import {
   Search,
-  Filter,
   Plus,
   MoreHorizontal,
   Eye,
   Edit,
   Trash2,
-  Download,
   Calendar,
   User,
   Phone,
@@ -59,95 +57,265 @@ import {
   Upload,
   Camera,
   X,
-  FileImage,
 } from "lucide-react";
+import { useReactToPrint } from "react-to-print";
+import { PrintLayout } from "@/components/PrintLayout";
 
-// Sample patient data
-const patientsData = [
-  {
-    id: "P001",
-    name: "Ahmad Sukarno",
-    age: 45,
-    gender: "Laki-laki",
-    phone: "081234567890",
-    address: "Jl. Merdeka No. 17, Jakarta",
-    lastVisit: "2024-01-15",
-    status: "Aktif",
-    examinations: ["Rontgen Dada", "Lab Darah"],
-    photo: "/patient-photos/p001.jpg",
-  },
-  {
-    id: "P002",
-    name: "Siti Nurhaliza",
-    age: 32,
-    gender: "Perempuan",
-    phone: "081234567891",
-    address: "Jl. Sudirman No. 25, Jakarta",
-    lastVisit: "2024-01-14",
-    status: "Selesai",
-    examinations: ["CT Scan", "Lab Urine"],
-    photo: "/patient-photos/p002.jpg",
-  },
-  {
-    id: "P003",
-    name: "Muhammad Ali",
-    age: 28,
-    gender: "Laki-laki",
-    phone: "081234567892",
-    address: "Jl. Thamrin No. 8, Jakarta",
-    lastVisit: "2024-01-13",
-    status: "Menunggu",
-    examinations: ["MRI"],
-    photo: null,
-  },
-  {
-    id: "P004",
-    name: "Dewi Sartika",
-    age: 56,
-    gender: "Perempuan",
-    phone: "081234567893",
-    address: "Jl. Gatot Subroto No. 12, Jakarta",
-    lastVisit: "2024-01-12",
-    status: "Aktif",
-    examinations: ["Rontgen Tulang", "Lab Darah"],
-    photo: "/patient-photos/p004.jpg",
-  },
-];
+// --- Tipe Data Aplikasi ---
+type Doctor = {
+  id: number;
+  name: string;
+};
 
+type Patient = {
+  id: number;
+  name: string;
+  age: number;
+  gender: string;
+  phone: string;
+  address: string;
+  status: string;
+  photo_url?: string;
+  created_at: string;
+  examination?: string;
+  clinic?: string;
+  review?: string;
+  doctor_id?: number;
+};
+
+// --- Fungsi Helper ---
+const formatDate = (dateString: string) => {
+  if (!dateString) return "N/A";
+  const date = new Date(dateString);
+  const day = String(date.getDate()).padStart(2, '0');
+  const month = String(date.getMonth() + 1).padStart(2, '0');
+  const year = date.getFullYear();
+  return `${day}-${month}-${year}`;
+};
+
+// --- Komponen Utama Halaman Pasien ---
 export default function Patients() {
+  // --- State Management ---
+  const [patientsData, setPatientsData] = useState<Patient[]>([]);
+  const [doctors, setDoctors] = useState<Doctor[]>([]);
   const [searchTerm, setSearchTerm] = useState("");
   const [statusFilter, setStatusFilter] = useState("all");
+
+  // State untuk kontrol modal
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
-  const [selectedPatient, setSelectedPatient] = useState<any>(null);
+  const [isEditModalOpen, setIsEditModalOpen] = useState(false);
+  const [isViewImageModalOpen, setIsViewImageModalOpen] = useState(false);
+  const [selectedPatient, setSelectedPatient] = useState<Patient | null>(null);
+  const [editingPatient, setEditingPatient] = useState<Patient | null>(null);
+  const [viewingImageUrl, setViewingImageUrl] = useState<string | null>(null);
+
+  // State untuk fitur cetak
+  const [isPrintModalOpen, setIsPrintModalOpen] = useState(false);
+  const [printSearchTerm, setPrintSearchTerm] = useState("");
+  const [patientToPrint, setPatientToPrint] = useState<Patient | null>(null);
+  const printComponentRef = useRef<HTMLDivElement>(null);
+
+  // State untuk data form
+  const [formData, setFormData] = useState({
+    name: "", age: "", gender: "", phone: "", address: "", status: "",
+    examination: "", clinic: "", review: "", doctor_id: "",
+  });
   const [patientImage, setPatientImage] = useState<File | null>(null);
   const [imagePreview, setImagePreview] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
+  // --- Logika & Interaksi API ---
+  const handlePrint = useReactToPrint({
+    contentRef: printComponentRef,
+    onAfterPrint: () => setPatientToPrint(null),
+  });
+  
+  const triggerPrint = (patient: Patient) => {
+    setPatientToPrint(patient);
+  };
+  
+  useEffect(() => {
+    if (patientToPrint) {
+      handlePrint();
+    }
+  }, [patientToPrint, handlePrint]);
+
+  // Mengambil data pasien dari server
+  const fetchPatients = async () => {
+    try {
+      const response = await fetch("/api/patients");
+      if (!response.ok) throw new Error("Gagal mengambil data pasien");
+      const data = await response.json();
+      setPatientsData(data);
+    } catch (error) {
+      console.error(error);
+    }
+  };
+
+  // Mengambil data dokter dari server
+  const fetchDoctors = async () => {
+    try {
+      const response = await fetch("/api/doctors");
+      if (!response.ok) throw new Error("Gagal mengambil data dokter");
+      const data = await response.json();
+      setDoctors(data);
+    } catch (error) {
+      console.error(error);
+    }
+  };
+
+  // Efek untuk memuat data saat komponen pertama kali render
+  useEffect(() => {
+    fetchPatients();
+    fetchDoctors();
+  }, []);
+
+  // Handler untuk menghapus data pasien
+  const handleDelete = async (patientId: number) => {
+    if (!window.confirm("Apakah Anda yakin ingin menghapus pasien ini?")) return;
+    try {
+      const response = await fetch(`/api/patients/${patientId}`, { method: 'DELETE' });
+      if (!response.ok) throw new Error(await response.text());
+      alert("Pasien berhasil dihapus.");
+      fetchPatients();
+    } catch (error) {
+      console.error("Error:", error);
+      alert((error as Error).message);
+    }
+  };
+
+  // Handler untuk memperbarui data pasien
+  const handleUpdate = async () => {
+    if (!editingPatient) return;
+    if (!formData.name || !formData.age || !formData.gender) {
+        alert("Nama, Usia, dan Jenis Kelamin wajib diisi!");
+        return;
+    }
+    try {
+        const response = await fetch(`/api/patients/${editingPatient.id}`, {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              ...formData,
+              age: parseInt(formData.age) || 0,
+              doctor_id: formData.doctor_id ? parseInt(formData.doctor_id) : null,
+            })
+        });
+        if (!response.ok) throw new Error(await response.text());
+        alert("Data pasien berhasil diupdate.");
+        closeEditModal();
+        fetchPatients();
+    } catch (error) {
+        console.error("Error:", error);
+        alert((error as Error).message);
+    }
+  };
+  
+  // Handler untuk mengirim data pasien baru
+  const handleSubmit = async () => {
+    if (!formData.name || !formData.age || !formData.gender) {
+      alert("Nama, Usia, dan Jenis Kelamin wajib diisi!");
+      return;
+    }
+    const submissionData = new FormData();
+    // Menggunakan Object.entries untuk loop dan append ke FormData
+    Object.entries(formData).forEach(([key, value]) => {
+      submissionData.append(key, value);
+    });
+    if (patientImage) {
+      submissionData.append("patientImage", patientImage);
+    }
+    try {
+      const response = await fetch("/api/patients", {
+        method: "POST",
+        body: submissionData,
+      });
+      if (!response.ok) throw new Error(await response.text());
+      alert("Pasien baru berhasil ditambahkan.");
+      closeAddModal();
+      fetchPatients();
+    } catch (error) {
+      console.error("Error:", error);
+      alert((error as Error).message);
+    }
+  };
+
+  // --- Handler untuk Form Input ---
+  const handleInputChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
+    const { id, value } = e.target;
+    setFormData((prev) => ({ ...prev, [id]: value }));
+  };
+
+  const handleSelectChange = (id: string, value: string) => {
+    setFormData((prev) => ({ ...prev, [id]: value }));
+  };
+  
+  // --- Fungsi Kontrol Modal ---
+  const openAddModal = () => {
+    setFormData({ 
+      name: "", age: "", gender: "", phone: "", address: "", status: "Aktif",
+      examination: "", clinic: "", review: "", doctor_id: ""
+    });
+    setPatientImage(null);
+    setImagePreview(null);
+    if (fileInputRef.current) fileInputRef.current.value = "";
+    setIsAddModalOpen(true);
+  }
+  const closeAddModal = () => setIsAddModalOpen(false);
+
+  const openEditModal = (patient: Patient) => {
+    setEditingPatient(patient);
+    setFormData({
+        name: patient.name,
+        age: String(patient.age),
+        gender: patient.gender,
+        phone: patient.phone,
+        address: patient.address,
+        status: patient.status,
+        examination: patient.examination || "",
+        clinic: patient.clinic || "",
+        review: patient.review || "",
+        doctor_id: patient.doctor_id ? String(patient.doctor_id) : "",
+    });
+    setIsEditModalOpen(true);
+  };
+  const closeEditModal = () => {
+    setIsEditModalOpen(false);
+    setEditingPatient(null);
+  }
+
+  const openViewModal = (patient: Patient) => setSelectedPatient(patient);
+  const closeViewModal = () => setSelectedPatient(null);
+  
+  const openImageViewer = (url: string) => {
+    setViewingImageUrl(url);
+    setIsViewImageModalOpen(true);
+  };
+  const closeImageViewer = () => setViewingImageUrl(null);
+
+  // --- Logika Filter & Tampilan ---
   const filteredPatients = patientsData.filter((patient) => {
     const matchesSearch =
       patient.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      patient.id.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      patient.phone.includes(searchTerm);
+      String(patient.id).toLowerCase().includes(searchTerm.toLowerCase()) ||
+      (patient.phone && patient.phone.includes(searchTerm));
     const matchesStatus =
       statusFilter === "all" || patient.status.toLowerCase() === statusFilter;
     return matchesSearch && matchesStatus;
   });
 
+  const filteredPatientsForPrint = patientsData.filter((patient) =>
+    patient.name.toLowerCase().includes(printSearchTerm.toLowerCase()) ||
+    String(patient.id).toLowerCase().includes(printSearchTerm.toLowerCase())
+  );
+
   const getStatusColor = (status: string) => {
     switch (status) {
-      case "Aktif":
-        return "bg-green-100 text-green-800 border-green-200";
-      case "Selesai":
-        return "bg-blue-100 text-blue-800 border-blue-200";
-      case "Menunggu":
-        return "bg-yellow-100 text-yellow-800 border-yellow-200";
-      default:
-        return "bg-gray-100 text-gray-800 border-gray-200";
+      case "Aktif": return "bg-green-100 text-green-800 border-green-200";
+      case "Selesai": return "bg-blue-100 text-blue-800 border-blue-200";
+      case "Menunggu": return "bg-yellow-100 text-yellow-800 border-yellow-200";
+      default: return "bg-gray-100 text-gray-800 border-gray-200";
     }
-  };
-
-  const printPatientList = () => {
-    window.print();
   };
 
   const handleImageUpload = (event: React.ChangeEvent<HTMLInputElement>) => {
@@ -155,9 +323,7 @@ export default function Patients() {
     if (file) {
       setPatientImage(file);
       const reader = new FileReader();
-      reader.onload = (e) => {
-        setImagePreview(e.target?.result as string);
-      };
+      reader.onload = (e) => setImagePreview(e.target?.result as string);
       reader.readAsDataURL(file);
     }
   };
@@ -165,293 +331,186 @@ export default function Patients() {
   const removeImage = () => {
     setPatientImage(null);
     setImagePreview(null);
-    if (fileInputRef.current) {
-      fileInputRef.current.value = "";
-    }
+    if (fileInputRef.current) fileInputRef.current.value = "";
   };
-
-  const resetModal = () => {
-    setIsAddModalOpen(false);
-    setPatientImage(null);
-    setImagePreview(null);
-    if (fileInputRef.current) {
-      fileInputRef.current.value = "";
-    }
-  };
-
+  
+  // --- Render Komponen (JSX) ---
   return (
     <div className="space-y-6">
-      {/* Header */}
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-3xl font-bold text-foreground">
-            Manajemen Pasien
-          </h1>
-          <p className="text-muted-foreground">
-            Kelola data pasien dan riwayat pemeriksaan
-          </p>
-        </div>
-        <div className="flex items-center gap-2">
-          <Button variant="outline" onClick={printPatientList}>
-            <Printer className="w-4 h-4 mr-2" />
-            Cetak
-          </Button>
-          <Dialog open={isAddModalOpen} onOpenChange={setIsAddModalOpen}>
-            <DialogTrigger asChild>
-              <Button>
-                <Plus className="w-4 h-4 mr-2" />
-                Tambah Pasien
-              </Button>
-            </DialogTrigger>
-            <DialogContent className="max-w-2xl">
-              <DialogHeader>
-                <DialogTitle>Tambah Pasien Baru</DialogTitle>
-                <DialogDescription>
-                  Masukkan informasi lengkap pasien baru
-                </DialogDescription>
-              </DialogHeader>
-              <div className="grid grid-cols-2 gap-4 py-4">
-                <div className="space-y-2">
-                  <Label htmlFor="name">Nama Lengkap</Label>
-                  <Input id="name" placeholder="Masukkan nama lengkap" />
-                </div>
-                <div className="space-y-2">
-                  <Label htmlFor="age">Usia</Label>
-                  <Input id="age" type="number" placeholder="Masukkan usia" />
-                </div>
-                <div className="space-y-2">
-                  <Label htmlFor="gender">Jenis Kelamin</Label>
-                  <Select>
-                    <SelectTrigger>
-                      <SelectValue placeholder="Pilih jenis kelamin" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="laki-laki">Laki-laki</SelectItem>
-                      <SelectItem value="perempuan">Perempuan</SelectItem>
-                    </SelectContent>
-                  </Select>
-                </div>
-                <div className="space-y-2">
-                  <Label htmlFor="phone">Nomor Telepon</Label>
-                  <Input id="phone" placeholder="Masukkan nomor telepon" />
-                </div>
-                <div className="col-span-2 space-y-2">
-                  <Label htmlFor="address">Alamat</Label>
-                  <Textarea
-                    id="address"
-                    placeholder="Masukkan alamat lengkap"
-                  />
-                </div>
-                <div className="space-y-2">
-                  <Label htmlFor="insurance">Asuransi</Label>
-                  <Select>
-                    <SelectTrigger>
-                      <SelectValue placeholder="Pilih jenis asuransi" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="bpjs">BPJS</SelectItem>
-                      <SelectItem value="swasta">Asuransi Swasta</SelectItem>
-                      <SelectItem value="umum">Umum</SelectItem>
-                    </SelectContent>
-                  </Select>
-                </div>
-                <div className="space-y-2">
-                  <Label htmlFor="emergency-contact">Kontak Darurat</Label>
-                  <Input
-                    id="emergency-contact"
-                    placeholder="Nomor kontak darurat"
-                  />
-                </div>
-
-                {/* Image Upload Section */}
-                <div className="col-span-2 space-y-2">
-                  <Label>Foto Pasien</Label>
-                  <div className="border-2 border-dashed border-muted-foreground/25 rounded-lg p-4">
-                    {imagePreview ? (
-                      <div className="space-y-4">
-                        <div className="relative mx-auto w-32 h-32">
-                          <img
-                            src={imagePreview}
-                            alt="Preview foto pasien"
-                            className="w-full h-full object-cover rounded-lg border"
-                          />
-                          <Button
-                            variant="destructive"
-                            size="sm"
-                            className="absolute -top-2 -right-2 w-6 h-6 p-0"
-                            onClick={removeImage}
-                          >
-                            <X className="w-3 h-3" />
-                          </Button>
-                        </div>
-                        <div className="text-center">
-                          <p className="text-sm font-medium">
-                            {patientImage?.name}
-                          </p>
-                          <p className="text-xs text-muted-foreground">
-                            {patientImage
-                              ? (patientImage.size / (1024 * 1024)).toFixed(2)
-                              : 0}{" "}
-                            MB
-                          </p>
-                        </div>
-                      </div>
-                    ) : (
-                      <div className="text-center py-6">
-                        <Camera className="w-12 h-12 mx-auto mb-3 text-muted-foreground" />
-                        <p className="text-sm font-medium mb-1">
-                          Upload Foto Pasien
-                        </p>
-                        <p className="text-xs text-muted-foreground mb-3">
-                          Untuk keperluan identifikasi dan cetak kartu pasien
-                        </p>
-                        <p className="text-xs text-muted-foreground mb-4">
-                          Format: JPG, PNG (Maks. 5MB)
-                        </p>
-                        <input
-                          ref={fileInputRef}
-                          type="file"
-                          accept="image/jpeg,image/png,image/jpg"
-                          onChange={handleImageUpload}
-                          className="hidden"
-                        />
-                        <Button
-                          type="button"
-                          variant="outline"
-                          onClick={() => fileInputRef.current?.click()}
-                        >
-                          <Upload className="w-4 h-4 mr-2" />
-                          Pilih Foto
-                        </Button>
-                      </div>
-                    )}
-                  </div>
-                </div>
-              </div>
-              <div className="flex justify-end gap-2">
-                <Button variant="outline" onClick={resetModal}>
-                  Batal
-                </Button>
-                <Button onClick={resetModal}>Simpan Pasien</Button>
-              </div>
-            </DialogContent>
-          </Dialog>
-        </div>
+      {/* Komponen tersembunyi untuk layout cetak */}
+      <div style={{ position: 'absolute', zIndex: -1, left: '-9999px', top: '-9999px' }}>
+        {patientToPrint && <PrintLayout ref={printComponentRef} patient={patientToPrint} />}
       </div>
 
-      {/* Filters */}
+      {/* Header Halaman dan Tombol Aksi Utama */}
+      <div className="flex items-center justify-between">
+        <div>
+          <h1 className="text-3xl font-bold text-foreground">Manajemen Pasien</h1>
+          <p className="text-muted-foreground">Kelola data pasien dan riwayat pemeriksaan</p>
+        </div>
+        <div className="flex items-center gap-2">
+            {/* Modal untuk memilih pasien yang akan dicetak */}
+            <Dialog open={isPrintModalOpen} onOpenChange={setIsPrintModalOpen}>
+              <DialogTrigger asChild>
+                <Button variant="outline"><Printer className="w-4 h-4 mr-2" />Cetak Kartu Pasien</Button>
+              </DialogTrigger>
+              <DialogContent className="max-w-3xl">
+                <DialogHeader>
+                  <DialogTitle>Pilih Pasien untuk Dicetak</DialogTitle>
+                  <DialogDescription>Cari dan pilih pasien yang kartunya ingin Anda cetak.</DialogDescription>
+                </DialogHeader>
+                <div className="my-4">
+                  <div className="relative">
+                    <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+                    <Input
+                      placeholder="Cari nama atau ID pasien..."
+                      value={printSearchTerm}
+                      onChange={(e) => setPrintSearchTerm(e.target.value)}
+                      className="pl-10"
+                    />
+                  </div>
+                </div>
+                <div className="max-h-[400px] overflow-y-auto pr-4 -mr-4">
+                  <Table>
+                    <TableHeader>
+                      <TableRow>
+                        <TableHead>ID</TableHead>
+                        <TableHead>Nama</TableHead>
+                        <TableHead>Tanggal Dibuat</TableHead>
+                        <TableHead className="text-right">Aksi</TableHead>
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                      {filteredPatientsForPrint.map((patient) => (
+                        <TableRow key={patient.id}>
+                          <TableCell className="font-medium">{String(patient.id)}</TableCell>
+                          <TableCell>{patient.name}</TableCell>
+                          <TableCell>{patient.created_at ? formatDate(patient.created_at) : 'N/A'}</TableCell>
+                          <TableCell className="text-right">
+                            <Button size="sm" onClick={() => triggerPrint(patient)}>
+                              <Printer className="w-3 h-3 mr-2" />
+                              Cetak
+                            </Button>
+                          </TableCell>
+                        </TableRow>
+                      ))}
+                    </TableBody>
+                  </Table>
+                </div>
+              </DialogContent>
+            </Dialog>
+
+            {/* Modal untuk menambah pasien baru */}
+            <Dialog open={isAddModalOpen} onOpenChange={setIsAddModalOpen}>
+                <DialogTrigger asChild><Button onClick={openAddModal}><Plus className="w-4 h-4 mr-2" />Tambah Pasien</Button></DialogTrigger>
+                <DialogContent className="max-w-3xl">
+                    <DialogHeader>
+                        <DialogTitle>Tambah Pasien Baru</DialogTitle>
+                        <DialogDescription>Lengkapi semua detail pasien dan pemeriksaan di bawah ini.</DialogDescription>
+                    </DialogHeader>
+                    <div className="grid grid-cols-2 gap-x-4 gap-y-5 py-4 max-h-[70vh] overflow-y-auto pr-4">
+                        {/* --- Bagian Data Diri --- */}
+                        <div className="space-y-2"><Label htmlFor="name">Nama Lengkap</Label><Input id="name" value={formData.name} onChange={handleInputChange}/></div>
+                        <div className="space-y-2"><Label htmlFor="age">Usia</Label><Input id="age" type="number" value={formData.age} onChange={handleInputChange}/></div>
+                        <div className="space-y-2"><Label htmlFor="gender">Jenis Kelamin</Label><Select value={formData.gender} onValueChange={(value) => handleSelectChange("gender", value)}><SelectTrigger><SelectValue placeholder="Pilih jenis kelamin" /></SelectTrigger><SelectContent><SelectItem value="Laki-laki">Laki-laki</SelectItem><SelectItem value="Perempuan">Perempuan</SelectItem></SelectContent></Select></div>
+                        <div className="space-y-2"><Label htmlFor="phone">Nomor Telepon</Label><Input id="phone" value={formData.phone} onChange={handleInputChange}/></div>
+                        <div className="col-span-2 space-y-2"><Label htmlFor="address">Alamat</Label><Textarea id="address" value={formData.address} onChange={handleInputChange}/></div>
+                        
+                        {/* --- Bagian Pemeriksaan --- */}
+                        <div className="col-span-2 space-y-2 pt-5 border-t mt-3">
+                          <Label htmlFor="examination">Pemeriksaan</Label>
+                          <Select value={formData.examination} onValueChange={(value) => handleSelectChange("examination", value)}><SelectTrigger><SelectValue placeholder="Pilih jenis pemeriksaan" /></SelectTrigger><SelectContent><SelectItem value="Thorax">Thorax</SelectItem><SelectItem value="Abdomen">Abdomen</SelectItem><SelectItem value="USG Kandungan">USG Kandungan</SelectItem><SelectItem value="Lainnya">Lainnya</SelectItem></SelectContent></Select>
+                        </div>
+                        <div className="col-span-2 space-y-2">
+                          <Label htmlFor="doctor_id">Dokter Penanggung Jawab</Label>
+                          <Select value={formData.doctor_id} onValueChange={(value) => handleSelectChange("doctor_id", value)}><SelectTrigger><SelectValue placeholder="Pilih dokter" /></SelectTrigger><SelectContent>
+                            {doctors.map((doctor) => <SelectItem key={doctor.id} value={String(doctor.id)}>{doctor.name}</SelectItem>)}
+                          </SelectContent></Select>
+                        </div>
+                        <div className="col-span-2 space-y-2"><Label htmlFor="clinic">Klinis</Label><Textarea id="clinic" placeholder="Masukkan temuan klinis..." value={formData.clinic} onChange={handleInputChange}/></div>
+                        <div className="col-span-2 space-y-2"><Label htmlFor="review">Kesan</Label><Textarea id="review" placeholder="Masukkan kesan/kesimpulan..." value={formData.review} onChange={handleInputChange}/></div>
+
+                        {/* --- Bagian Upload Foto --- */}
+                        <div className="col-span-2 space-y-2 pt-5 border-t mt-3">
+                          <Label>Foto Pasien</Label>
+                          <div className="border-2 border-dashed border-muted-foreground/25 rounded-lg p-4">
+                              {imagePreview ? (<div className="space-y-4"><div className="relative mx-auto w-32 h-32"><img src={imagePreview} alt="Preview" className="w-full h-full object-cover rounded-lg border"/><Button variant="destructive" size="sm" className="absolute -top-2 -right-2 w-6 h-6 p-0" onClick={removeImage}><X className="w-3 h-3" /></Button></div><div className="text-center"><p className="text-sm font-medium">{patientImage?.name}</p><p className="text-xs text-muted-foreground">{patientImage ? (patientImage.size / (1024 * 1024)).toFixed(2) : 0}{" "}MB</p></div></div>) : (<div className="text-center py-6"><Camera className="w-12 h-12 mx-auto mb-3 text-muted-foreground" /><p className="text-sm font-medium mb-1">Upload Foto Pasien</p><p className="text-xs text-muted-foreground mb-4">Format: JPG, PNG (Maks. 5MB)</p><input ref={fileInputRef} type="file" accept="image/jpeg,image/png,image/jpg" onChange={handleImageUpload} className="hidden"/><Button type="button" variant="outline" onClick={() => fileInputRef.current?.click()}><Upload className="w-4 h-4 mr-2" />Pilih Foto</Button></div>)}
+                          </div>
+                        </div>
+                    </div>
+                    <div className="flex justify-end gap-2"><Button variant="outline" onClick={closeAddModal}>Batal</Button><Button onClick={handleSubmit}>Simpan Pasien</Button></div>
+                </DialogContent>
+            </Dialog>
+        </div>
+      </div>
+      
+      {/* Kartu untuk Filter Data */}
       <Card>
-        <CardHeader>
-          <CardTitle>Filter & Pencarian</CardTitle>
-        </CardHeader>
-        <CardContent>
+        <CardContent className="pt-6">
           <div className="flex flex-col sm:flex-row gap-4">
             <div className="relative flex-1">
               <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-              <Input
-                placeholder="Cari berdasarkan nama, ID, atau nomor telepon..."
-                value={searchTerm}
-                onChange={(e) => setSearchTerm(e.target.value)}
-                className="pl-10"
-              />
+              <Input placeholder="Cari nama, ID, atau nomor telepon..." value={searchTerm} onChange={(e) => setSearchTerm(e.target.value)} className="pl-10"/>
             </div>
             <Select value={statusFilter} onValueChange={setStatusFilter}>
-              <SelectTrigger className="w-48">
-                <SelectValue placeholder="Filter status" />
-              </SelectTrigger>
+              <SelectTrigger className="w-full sm:w-48"><SelectValue placeholder="Filter status" /></SelectTrigger>
               <SelectContent>
                 <SelectItem value="all">Semua Status</SelectItem>
-                <SelectItem value="aktif">Aktif</SelectItem>
-                <SelectItem value="selesai">Selesai</SelectItem>
-                <SelectItem value="menunggu">Menunggu</SelectItem>
+                <SelectItem value="Aktif">Aktif</SelectItem>
+                <SelectItem value="Selesai">Selesai</SelectItem>
+                <SelectItem value="Menunggu">Menunggu</SelectItem>
               </SelectContent>
             </Select>
           </div>
         </CardContent>
       </Card>
 
-      {/* Patients Table */}
+      {/* Kartu untuk Tabel Utama Pasien */}
       <Card>
         <CardHeader>
           <CardTitle>Daftar Pasien</CardTitle>
-          <CardDescription>
-            Total {filteredPatients.length} pasien ditemukan
-          </CardDescription>
+          <CardDescription>Total {filteredPatients.length} pasien ditemukan</CardDescription>
         </CardHeader>
         <CardContent>
           <Table>
             <TableHeader>
               <TableRow>
-                <TableHead>ID Pasien</TableHead>
+                <TableHead>ID</TableHead>
                 <TableHead>Nama</TableHead>
                 <TableHead>Usia</TableHead>
                 <TableHead>Jenis Kelamin</TableHead>
                 <TableHead>Kontak</TableHead>
-                <TableHead>Kunjungan Terakhir</TableHead>
+                <TableHead>Pemeriksaan</TableHead>
+                <TableHead>Tanggal Daftar</TableHead>
                 <TableHead>Status</TableHead>
-                <TableHead>Aksi</TableHead>
+                <TableHead className="text-right">Aksi</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
               {filteredPatients.map((patient) => (
                 <TableRow key={patient.id}>
-                  <TableCell className="font-medium">{patient.id}</TableCell>
+                  <TableCell className="font-medium">{String(patient.id)}</TableCell>
                   <TableCell>
                     <div>
                       <div className="font-medium">{patient.name}</div>
-                      <div className="text-sm text-muted-foreground flex items-center">
-                        <MapPin className="w-3 h-3 mr-1" />
-                        {patient.address.split(",")[0]}
-                      </div>
+                      <div className="text-sm text-muted-foreground flex items-center"><MapPin className="w-3 h-3 mr-1" />{patient.address.split(",")[0]}</div>
                     </div>
                   </TableCell>
                   <TableCell>{patient.age}</TableCell>
                   <TableCell>{patient.gender}</TableCell>
-                  <TableCell>
-                    <div className="flex items-center">
-                      <Phone className="w-3 h-3 mr-1" />
-                      {patient.phone}
-                    </div>
-                  </TableCell>
-                  <TableCell>
-                    <div className="flex items-center">
-                      <Calendar className="w-3 h-3 mr-1" />
-                      {new Date(patient.lastVisit).toLocaleDateString("id-ID")}
-                    </div>
-                  </TableCell>
-                  <TableCell>
-                    <Badge className={getStatusColor(patient.status)}>
-                      {patient.status}
-                    </Badge>
-                  </TableCell>
-                  <TableCell>
+                  <TableCell><div className="flex items-center"><Phone className="w-3 h-3 mr-1" />{patient.phone}</div></TableCell>
+                  <TableCell>{patient.examination || "N/A"}</TableCell>
+                  <TableCell><div className="flex items-center"><Calendar className="w-3 h-3 mr-1" />{patient.created_at ? new Date(patient.created_at).toLocaleDateString("id-ID") : 'N/A'}</div></TableCell>
+                  <TableCell><Badge className={getStatusColor(patient.status)}>{patient.status}</Badge></TableCell>
+                  <TableCell className="text-right">
                     <DropdownMenu>
-                      <DropdownMenuTrigger asChild>
-                        <Button variant="ghost" className="h-8 w-8 p-0">
-                          <MoreHorizontal className="h-4 w-4" />
-                        </Button>
-                      </DropdownMenuTrigger>
+                      <DropdownMenuTrigger asChild><Button variant="ghost" className="h-8 w-8 p-0"><MoreHorizontal className="h-4 w-4" /></Button></DropdownMenuTrigger>
                       <DropdownMenuContent align="end">
                         <DropdownMenuLabel>Aksi</DropdownMenuLabel>
-                        <DropdownMenuItem
-                          onClick={() => setSelectedPatient(patient)}
-                        >
-                          <Eye className="mr-2 h-4 w-4" />
-                          Lihat Detail
-                        </DropdownMenuItem>
-                        <DropdownMenuItem>
-                          <Edit className="mr-2 h-4 w-4" />
-                          Edit
-                        </DropdownMenuItem>
-                        <DropdownMenuItem>
-                          <Download className="mr-2 h-4 w-4" />
-                          Unduh Riwayat
-                        </DropdownMenuItem>
+                        <DropdownMenuItem onClick={() => openViewModal(patient)}><Eye className="mr-2 h-4 w-4" />Lihat Detail</DropdownMenuItem>
+                        <DropdownMenuItem onClick={() => openEditModal(patient)}><Edit className="mr-2 h-4 w-4" />Edit</DropdownMenuItem>
                         <DropdownMenuSeparator />
-                        <DropdownMenuItem className="text-red-600">
-                          <Trash2 className="mr-2 h-4 w-4" />
-                          Hapus
-                        </DropdownMenuItem>
+                        <DropdownMenuItem className="text-red-600 focus:text-red-500" onClick={() => handleDelete(patient.id)}><Trash2 className="mr-2 h-4 w-4" />Hapus</DropdownMenuItem>
                       </DropdownMenuContent>
                     </DropdownMenu>
                   </TableCell>
@@ -462,119 +521,119 @@ export default function Patients() {
         </CardContent>
       </Card>
 
-      {/* Patient Detail Modal */}
+      {/* Modal untuk Melihat Detail Pasien */}
       {selectedPatient && (
-        <Dialog
-          open={!!selectedPatient}
-          onOpenChange={() => setSelectedPatient(null)}
-        >
+        <Dialog open={!!selectedPatient} onOpenChange={(open) => !open && closeViewModal()}>
           <DialogContent className="max-w-3xl">
             <DialogHeader>
               <DialogTitle>Detail Pasien: {selectedPatient.name}</DialogTitle>
-              <DialogDescription>
-                Informasi lengkap dan riwayat pemeriksaan pasien
-              </DialogDescription>
+              <DialogDescription>Informasi lengkap dan riwayat pemeriksaan pasien</DialogDescription>
             </DialogHeader>
-            <div className="grid grid-cols-3 gap-6 py-4">
-              <div className="space-y-4">
-                {/* Patient Photo */}
-                <div>
-                  <h3 className="font-semibold mb-2">Foto Pasien</h3>
-                  <div className="w-full">
-                    {selectedPatient.photo ? (
-                      <div className="relative">
-                        <img
-                          src={selectedPatient.photo}
-                          alt={`Foto ${selectedPatient.name}`}
-                          className="w-full aspect-square object-cover rounded-lg border"
-                          onError={(e) => {
-                            (e.target as HTMLImageElement).style.display =
-                              "none";
-                            (
-                              e.target as HTMLImageElement
-                            ).nextElementSibling!.style.display = "flex";
-                          }}
-                        />
-                        <div className="hidden w-full aspect-square bg-muted rounded-lg border items-center justify-center flex-col">
-                          <User className="w-12 h-12 text-muted-foreground mb-2" />
-                          <p className="text-sm text-muted-foreground">
-                            Foto tidak tersedia
-                          </p>
-                        </div>
-                      </div>
-                    ) : (
-                      <div className="w-full aspect-square bg-muted rounded-lg border flex items-center justify-center flex-col">
-                        <User className="w-12 h-12 text-muted-foreground mb-2" />
-                        <p className="text-sm text-muted-foreground">
-                          Foto tidak tersedia
-                        </p>
-                      </div>
-                    )}
+            <div className="space-y-4 max-h-[70vh] overflow-y-auto pr-4">
+              <div className="grid grid-cols-3 gap-6 pt-4">
+                <div className="space-y-4">
+                  <div>
+                    <h3 className="font-semibold mb-2">Foto Pasien</h3>
+                    <div className="w-full cursor-pointer" onClick={() => selectedPatient.photo_url && openImageViewer(selectedPatient.photo_url)}>
+                      {selectedPatient.photo_url ? (<img src={selectedPatient.photo_url} alt={`Foto ${selectedPatient.name}`} className="w-full aspect-square object-cover rounded-lg border"/>) : (<div className="w-full aspect-square bg-muted rounded-lg border flex items-center justify-center flex-col"><User className="w-12 h-12 text-muted-foreground mb-2" /><p className="text-sm text-muted-foreground">Foto tidak tersedia</p></div>)}
+                    </div>
+                  </div>
+                </div>
+                <div className="space-y-4 col-span-2">
+                  <div>
+                    <h3 className="font-semibold mb-2">Informasi Pribadi</h3>
+                    <div className="space-y-2 text-sm">
+                      <div className="flex justify-between"><span className="text-muted-foreground">ID Pasien:</span><span>{String(selectedPatient.id)}</span></div>
+                      <div className="flex justify-between"><span className="text-muted-foreground">Usia:</span><span>{selectedPatient.age} tahun</span></div>
+                      <div className="flex justify-between"><span className="text-muted-foreground">Jenis Kelamin:</span><span>{selectedPatient.gender}</span></div>
+                      <div className="flex justify-between"><span className="text-muted-foreground">Telepon:</span><span>{selectedPatient.phone}</span></div>
+                      <div className="flex justify-between items-start"><span className="text-muted-foreground mr-4">Alamat:</span><span className="text-right">{selectedPatient.address}</span></div>
+                      <div className="flex justify-between"><span className="text-muted-foreground">Status:</span><span><Badge className={getStatusColor(selectedPatient.status)}>{selectedPatient.status}</Badge></span></div>
+                    </div>
+                  </div>
+                  <div>
+                    <h3 className="font-semibold mb-2">Detail Pemeriksaan</h3>
+                    <div className="space-y-2 text-sm">
+                      <div className="flex justify-between"><span className="text-muted-foreground">Jenis Pemeriksaan:</span><span>{selectedPatient.examination || "-"}</span></div>
+                      <div className="flex justify-between"><span className="text-muted-foreground">Dokter PJ:</span><span>{doctors.find(d => d.id === selectedPatient.doctor_id)?.name || "-"}</span></div>
+                    </div>
                   </div>
                 </div>
               </div>
-              <div className="space-y-4">
-                <div>
-                  <h3 className="font-semibold mb-2">Informasi Pribadi</h3>
-                  <div className="space-y-2 text-sm">
-                    <div className="flex justify-between">
-                      <span className="text-muted-foreground">ID Pasien:</span>
-                      <span>{selectedPatient.id}</span>
-                    </div>
-                    <div className="flex justify-between">
-                      <span className="text-muted-foreground">Usia:</span>
-                      <span>{selectedPatient.age} tahun</span>
-                    </div>
-                    <div className="flex justify-between">
-                      <span className="text-muted-foreground">
-                        Jenis Kelamin:
-                      </span>
-                      <span>{selectedPatient.gender}</span>
-                    </div>
-                    <div className="flex justify-between">
-                      <span className="text-muted-foreground">Telepon:</span>
-                      <span>{selectedPatient.phone}</span>
-                    </div>
-                  </div>
-                </div>
-                <div>
-                  <h3 className="font-semibold mb-2">Alamat</h3>
-                  <p className="text-sm text-muted-foreground">
-                    {selectedPatient.address}
-                  </p>
-                </div>
+              <div className="space-y-2">
+                  <h3 className="font-semibold">Klinis</h3>
+                  <p className="text-sm text-muted-foreground p-3 bg-muted rounded-md min-h-[50px]">{selectedPatient.clinic || "-"}</p>
               </div>
-              <div className="space-y-4">
-                <div>
-                  <h3 className="font-semibold mb-2">Riwayat Pemeriksaan</h3>
-                  <div className="space-y-2">
-                    {selectedPatient.examinations.map(
-                      (exam: string, index: number) => (
-                        <Badge key={index} variant="outline" className="mr-2">
-                          {exam}
-                        </Badge>
-                      ),
-                    )}
-                  </div>
-                </div>
-                <div>
-                  <h3 className="font-semibold mb-2">Status</h3>
-                  <Badge className={getStatusColor(selectedPatient.status)}>
-                    {selectedPatient.status}
-                  </Badge>
-                </div>
+              <div className="space-y-2">
+                  <h3 className="font-semibold">Kesan</h3>
+                  <p className="text-sm text-muted-foreground p-3 bg-muted rounded-md min-h-[50px]">{selectedPatient.review || "-"}</p>
               </div>
             </div>
-            <div className="flex justify-end gap-2">
-              <Button
-                variant="outline"
-                onClick={() => setSelectedPatient(null)}
-              >
-                Tutup
-              </Button>
-              <Button>Edit Pasien</Button>
+            <div className="flex justify-end gap-2 pt-4 border-t">
+              <Button variant="outline" onClick={closeViewModal}>Tutup</Button>
+              <Button onClick={() => { closeViewModal(); openEditModal(selectedPatient); }}>Edit Pasien</Button>
             </div>
           </DialogContent>
+        </Dialog>
+      )}
+
+      {/* Modal untuk Mengedit Pasien */}
+      {editingPatient && (
+        <Dialog open={isEditModalOpen} onOpenChange={setIsEditModalOpen}>
+            <DialogContent className="max-w-3xl">
+                <DialogHeader>
+                    <DialogTitle>Edit Data Pasien: {editingPatient.name}</DialogTitle>
+                    <DialogDescription>Perbarui informasi pasien di bawah ini.</DialogDescription>
+                </DialogHeader>
+                <div className="grid grid-cols-2 gap-x-4 gap-y-5 py-4 max-h-[70vh] overflow-y-auto pr-4">
+                    {/* --- Bagian Data Diri --- */}
+                    <div className="space-y-2"><Label htmlFor="name">Nama Lengkap</Label><Input id="name" value={formData.name} onChange={handleInputChange}/></div>
+                    <div className="space-y-2"><Label htmlFor="age">Usia</Label><Input id="age" type="number" value={formData.age} onChange={handleInputChange}/></div>
+                    <div className="space-y-2"><Label htmlFor="gender">Jenis Kelamin</Label><Select value={formData.gender} onValueChange={(value) => handleSelectChange("gender", value)}><SelectTrigger><SelectValue/></SelectTrigger><SelectContent><SelectItem value="Laki-laki">Laki-laki</SelectItem><SelectItem value="Perempuan">Perempuan</SelectItem></SelectContent></Select></div>
+                    <div className="space-y-2"><Label htmlFor="phone">Nomor Telepon</Label><Input id="phone" value={formData.phone} onChange={handleInputChange}/></div>
+                    <div className="col-span-2 space-y-2"><Label htmlFor="address">Alamat</Label><Textarea id="address" value={formData.address} onChange={handleInputChange}/></div>
+                    <div className="col-span-2 space-y-2"><Label htmlFor="status">Status Pasien</Label><Select value={formData.status} onValueChange={(value) => handleSelectChange("status", value)}><SelectTrigger><SelectValue/></SelectTrigger><SelectContent><SelectItem value="Aktif">Aktif</SelectItem><SelectItem value="Selesai">Selesai</SelectItem><SelectItem value="Menunggu">Menunggu</SelectItem></SelectContent></Select></div>
+                    
+                    {/* --- Bagian Pemeriksaan --- */}
+                    <div className="col-span-2 space-y-2 pt-5 border-t mt-3">
+                      <Label htmlFor="examination">Pemeriksaan</Label>
+                      <Select value={formData.examination} onValueChange={(value) => handleSelectChange("examination", value)}>
+                          <SelectTrigger><SelectValue placeholder="Pilih jenis pemeriksaan" /></SelectTrigger>
+                          <SelectContent>
+                              <SelectItem value="Thorax">Thorax</SelectItem>
+                              <SelectItem value="Abdomen">Abdomen</SelectItem>
+                              <SelectItem value="USG Kandungan">USG Kandungan</SelectItem>
+                              <SelectItem value="Lainnya">Lainnya</SelectItem>
+                          </SelectContent>
+                      </Select>
+                    </div>
+                    <div className="col-span-2 space-y-2">
+                      <Label htmlFor="doctor_id">Dokter Penanggung Jawab</Label>
+                      <Select value={formData.doctor_id} onValueChange={(value) => handleSelectChange("doctor_id", value)}>
+                          <SelectTrigger><SelectValue placeholder="Pilih dokter" /></SelectTrigger>
+                          <SelectContent>
+                            {doctors.map((doctor) => <SelectItem key={doctor.id} value={String(doctor.id)}>{doctor.name}</SelectItem>)}
+                          </SelectContent>
+                      </Select>
+                    </div>
+                    <div className="col-span-2 space-y-2"><Label htmlFor="clinic">Klinis</Label><Textarea id="clinic" value={formData.clinic} onChange={handleInputChange}/></div>
+                    <div className="col-span-2 space-y-2"><Label htmlFor="review">Kesan</Label><Textarea id="review" value={formData.review} onChange={handleInputChange}/></div>
+                </div>
+                <div className="flex justify-end gap-2"><Button variant="outline" onClick={closeEditModal}>Batal</Button><Button onClick={handleUpdate}>Simpan Perubahan</Button></div>
+            </DialogContent>
+        </Dialog>
+      )}
+
+      {/* Modal untuk Melihat Gambar */}
+      {viewingImageUrl && (
+        <Dialog open={isViewImageModalOpen} onOpenChange={setIsViewImageModalOpen}>
+            <DialogContent className="max-w-3xl">
+                <DialogHeader>
+                    <DialogTitle className="sr-only">Patient Image</DialogTitle>
+                    <DialogDescription className="sr-only">A larger view of the patient's uploaded photo.</DialogDescription>
+                </DialogHeader>
+                <img src={viewingImageUrl} alt="Patient" className="w-full h-auto rounded-lg" />
+            </DialogContent>
         </Dialog>
       )}
     </div>
