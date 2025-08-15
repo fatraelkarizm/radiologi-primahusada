@@ -70,7 +70,7 @@ const labTestsData = [
   {
     id: "LAB001",
     patientId: "P001",
-    patientName: "Ahmad Sukarno",
+    patientName: "Ahmad Sukarn",
     testType: "Darah Lengkap",
     category: "Hematologi",
     date: "2024-01-15",

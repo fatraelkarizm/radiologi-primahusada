@@ -1,3 +1,5 @@
+// client/components/layout/DashboardLayout.tsx
+
 import { Outlet, useLocation, useNavigate } from "react-router-dom";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
@@ -26,6 +28,7 @@ import {
   X,
 } from "lucide-react";
 import { useState } from "react";
+import { supabase } from "@/lib/supabaseClient"; // Impor Supabase client
 
 const navigation = [
   {
@@ -69,6 +72,17 @@ export default function DashboardLayout() {
     if (href === "/" && location.pathname === "/") return true;
     if (href !== "/" && location.pathname.startsWith(href)) return true;
     return false;
+  };
+
+  // --- FUNGSI LOGOUT BARU ---
+  const handleLogout = async () => {
+    const { error } = await supabase.auth.signOut();
+    if (!error) {
+      // Redirect to login page after successful logout
+      navigate("/login", { replace: true });
+    } else {
+      console.error("Error logging out:", error);
+    }
   };
 
   return (
@@ -136,7 +150,12 @@ export default function DashboardLayout() {
         </nav>
 
         <div className="p-4 border-t">
-          <Button variant="ghost" className="w-full justify-start gap-3 h-12">
+          {/* --- PERUBAHAN DI SINI: Tombol Pengaturan sekarang untuk logout --- */}
+          <Button
+            variant="ghost"
+            className="w-full justify-start gap-3 h-12"
+            onClick={() => navigate("/settings")}
+          >
             <Settings className="w-5 h-5" />
             Pengaturan
           </Button>
@@ -159,7 +178,9 @@ export default function DashboardLayout() {
               </Button>
 
               <div className="relative">
-                <span className="font-bold">Halo, Admin Radiologi PrimaHusada</span> 
+                <span className="font-bold">
+                  Halo, Admin Radiologi PrimaHusada
+                </span>
               </div>
             </div>
 
@@ -193,11 +214,11 @@ export default function DashboardLayout() {
                     </div>
                   </DropdownMenuLabel>
                   <DropdownMenuSeparator />
-                  <DropdownMenuItem>
+                  <DropdownMenuItem onClick={() => navigate("/settings")}>
                     <Settings className="mr-2 h-4 w-4" />
                     <span>Pengaturan</span>
                   </DropdownMenuItem>
-                  <DropdownMenuItem>
+                  <DropdownMenuItem onClick={handleLogout}>
                     <LogOut className="mr-2 h-4 w-4" />
                     <span>Keluar</span>
                   </DropdownMenuItem>

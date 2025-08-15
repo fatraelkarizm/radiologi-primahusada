@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react";
+import { supabase } from "@/lib/supabaseClient"; // Import supabase client
 import {
   Card,
   CardContent,
@@ -68,6 +69,10 @@ type Doctor = {
 };
 
 export default function Doctors() {
+  // --- Authentication State ---
+  const [isAuthenticated, setIsAuthenticated] = useState(false);
+  const [isAuthLoading, setIsAuthLoading] = useState(true);
+
   // State Management
   const [doctorsData, setDoctorsData] = useState<Doctor[]>([]);
   const [searchTerm, setSearchTerm] = useState("");
@@ -91,22 +96,105 @@ export default function Doctors() {
     experience: "",
   });
 
-  // Fetch data dokter dari API
+  // --- Authentication Check ---
+  useEffect(() => {
+    const initializeAuth = async () => {
+      try {
+        const { data: { session }, error } = await supabase.auth.getSession();
+        
+        if (error) {
+          console.error('Session error:', error);
+          window.location.href = '/login';
+          return;
+        }
+        
+        if (!session) {
+          console.log('No active session found');
+          window.location.href = '/login';
+          return;
+        }
+        
+        setIsAuthenticated(true);
+      } catch (error) {
+        console.error('Auth initialization error:', error);
+        window.location.href = '/login';
+      } finally {
+        setIsAuthLoading(false);
+      }
+    };
+
+    initializeAuth();
+
+    // Listen for auth state changes
+    const { data: { subscription } } = supabase.auth.onAuthStateChange(
+      async (event, session) => {
+        if (event === 'SIGNED_OUT' || !session) {
+          setIsAuthenticated(false);
+          window.location.href = '/login';
+        } else if (session) {
+          setIsAuthenticated(true);
+        }
+      }
+    );
+
+    return () => subscription.unsubscribe();
+  }, []);
+
+  // --- Auth Helper Functions ---
+  const getAuthHeader = async () => {
+    try {
+      const { data: { session }, error } = await supabase.auth.getSession();
+      
+      if (error) {
+        console.error('Session error:', error);
+        throw new Error(`Error getting session: ${error.message}`);
+      }
+      
+      if (!session || !session.access_token) {
+        window.location.href = '/login';
+        throw new Error("Tidak ada sesi aktif. Silakan login kembali.");
+      }
+      
+      const headers = new Headers();
+      headers.append('Authorization', `Bearer ${session.access_token}`);
+      headers.append('Content-Type', 'application/json');
+      return headers;
+    } catch (error) {
+      console.error('Auth header error:', error);
+      throw error;
+    }
+  };
+
+  // Fetch data dokter dari API dengan authentication
   const fetchDoctors = async () => {
     try {
-      const response = await fetch("/api/doctors");
+      const headers = await getAuthHeader();
+      const response = await fetch("/api/doctors", { headers });
+      
+      if (response.status === 401) {
+        await supabase.auth.signOut();
+        window.location.href = '/login';
+        return;
+      }
+      
       if (!response.ok) throw new Error("Gagal mengambil data dokter");
       const data = await response.json();
       setDoctorsData(data);
     } catch (error) {
       console.error(error);
-      // Tampilkan notifikasi error jika perlu
+      
+      if ((error as Error).message.includes('Tidak ada sesi aktif')) {
+        window.location.href = '/login';
+      }
     }
   };
 
+  // Load data when authenticated
   useEffect(() => {
-    fetchDoctors();
-  }, []);
+    if (isAuthenticated) {
+      fetchDoctors();
+    }
+  }, [isAuthenticated]);
 
   // Handler untuk input form
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -118,18 +206,26 @@ export default function Doctors() {
     setFormData((prev) => ({ ...prev, [id]: value }));
   };
 
-  // Handler untuk Submit (Tambah Dokter)
+  // Handler untuk Submit (Tambah Dokter) dengan authentication
   const handleSubmit = async () => {
     if (!formData.name || !formData.specialization || !formData.license_number) {
         alert("Nama, Spesialisasi, dan Nomor STR wajib diisi!");
         return;
     }
     try {
+        const headers = await getAuthHeader();
         const response = await fetch("/api/doctors", {
             method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
+            headers,
             body: JSON.stringify(formData)
         });
+        
+        if (response.status === 401) {
+          await supabase.auth.signOut();
+          window.location.href = '/login';
+          return;
+        }
+        
         if (!response.ok) throw new Error(await response.text());
         alert("Dokter baru berhasil ditambahkan.");
         closeAddModal();
@@ -140,15 +236,23 @@ export default function Doctors() {
     }
   };
 
-  // Handler untuk Update (Edit Dokter)
+  // Handler untuk Update (Edit Dokter) dengan authentication
   const handleUpdate = async () => {
     if (!editingDoctor) return;
     try {
+        const headers = await getAuthHeader();
         const response = await fetch(`/api/doctors/${editingDoctor.id}`, {
             method: 'PUT',
-            headers: { 'Content-Type': 'application/json' },
+            headers,
             body: JSON.stringify(formData)
         });
+        
+        if (response.status === 401) {
+          await supabase.auth.signOut();
+          window.location.href = '/login';
+          return;
+        }
+        
         if (!response.ok) throw new Error(await response.text());
         alert("Data dokter berhasil diupdate.");
         closeEditModal();
@@ -159,11 +263,22 @@ export default function Doctors() {
     }
   };
 
-  // Handler untuk Hapus Dokter
+  // Handler untuk Hapus Dokter dengan authentication
   const handleDelete = async (doctorId: number) => {
     if (!window.confirm("Apakah Anda yakin ingin menghapus data dokter ini?")) return;
     try {
-        const response = await fetch(`/api/doctors/${doctorId}`, { method: 'DELETE' });
+        const headers = await getAuthHeader();
+        const response = await fetch(`/api/doctors/${doctorId}`, { 
+          method: 'DELETE',
+          headers 
+        });
+        
+        if (response.status === 401) {
+          await supabase.auth.signOut();
+          window.location.href = '/login';
+          return;
+        }
+        
         if (!response.ok) throw new Error(await response.text());
         alert("Dokter berhasil dihapus.");
         fetchDoctors(); // Refresh data
@@ -172,7 +287,6 @@ export default function Doctors() {
         alert((error as Error).message);
     }
   };
-
 
   // Logika Filter
   const filteredDoctors = doctorsData.filter((doctor) => {
@@ -228,6 +342,28 @@ export default function Doctors() {
     setEditingDoctor(null);
   };
 
+  // --- Early Returns for Auth States ---
+  if (isAuthLoading) {
+    return (
+      <div className="flex items-center justify-center min-h-screen">
+        <div className="text-center">
+          <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary mx-auto mb-4"></div>
+          <p>Memuat...</p>
+        </div>
+      </div>
+    );
+  }
+
+  if (!isAuthenticated) {
+    return (
+      <div className="flex items-center justify-center min-h-screen">
+        <div className="text-center">
+          <p>Mengarahkan ke halaman login...</p>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="space-y-6">
       {/* Header */}
@@ -248,7 +384,6 @@ export default function Doctors() {
               <div className="grid grid-cols-2 gap-4 py-4">
                 <div className="space-y-2"><Label htmlFor="name">Nama Lengkap</Label><Input id="name" value={formData.name} onChange={handleInputChange} placeholder="Dr. Nama Lengkap"/></div>
                 
-                {/* --- PERUBAHAN DI SINI --- */}
                 <div className="space-y-2">
                   <Label htmlFor="specialization">Spesialisasi</Label>
                   <Select value={formData.specialization} onValueChange={(value) => handleSelectChange("specialization", value)}>
@@ -260,7 +395,6 @@ export default function Doctors() {
                     </SelectContent>
                   </Select>
                 </div>
-                {/* --- AKHIR PERUBAHAN --- */}
 
                 <div className="space-y-2"><Label htmlFor="license_number">Nomor Lisensi Spesialisasi</Label><Input id="license_number" value={formData.license_number} onChange={handleInputChange} placeholder="12345678"/></div>
                 <div className="space-y-2"><Label htmlFor="phone">Nomor Telepon</Label><Input id="phone" value={formData.phone} onChange={handleInputChange} placeholder="081234567890"/></div>
@@ -406,7 +540,6 @@ export default function Doctors() {
                <div className="grid grid-cols-2 gap-4 py-4">
                 <div className="space-y-2"><Label htmlFor="name">Nama Lengkap</Label><Input id="name" value={formData.name} onChange={handleInputChange}/></div>
                 
-                {/* --- PERUBAHAN DI SINI JUGA --- */}
                 <div className="space-y-2">
                   <Label htmlFor="specialization">Spesialisasi</Label>
                    <Select value={formData.specialization} onValueChange={(value) => handleSelectChange("specialization", value)}>
@@ -418,7 +551,6 @@ export default function Doctors() {
                     </SelectContent>
                   </Select>
                 </div>
-                {/* --- AKHIR PERUBAHAN --- */}
 
                 <div className="space-y-2"><Label htmlFor="license_number">Nomor STR</Label><Input id="license_number" value={formData.license_number} onChange={handleInputChange}/></div>
                 <div className="space-y-2"><Label htmlFor="phone">Nomor Telepon</Label><Input id="phone" value={formData.phone} onChange={handleInputChange}/></div>

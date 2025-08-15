@@ -17,6 +17,7 @@ import Doctors from "./pages/Doctors";
 import XRayDepartment from "./pages/XRayDepartment";
 import LabDepartment from "./pages/LabDepartment";
 import NotFound from "./pages/NotFound";
+import Settings from "./pages/Settings"; 
 
 const queryClient = new QueryClient();
 
@@ -25,8 +26,6 @@ const ProtectedRoute = () => {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    // --- PERUBAHAN DI SINI ---
-    // Gunakan 'supabase', bukan 'supabaseAdmin'
     supabase.auth.getSession().then(({ data: { session } }) => {
       setSession(session);
       setLoading(false);
@@ -67,6 +66,7 @@ const App = () => (
               <Route path="doctors" element={<Doctors />} />
               <Route path="xray" element={<XRayDepartment />} />
               <Route path="lab" element={<LabDepartment />} />
+              <Route path="settings" element={<Settings />} />
             </Route>
           </Route>
 
