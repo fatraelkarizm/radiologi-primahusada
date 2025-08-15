@@ -1,13 +1,19 @@
-import { defineConfig, Plugin } from "vite";
+import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react-swc";
 import path from "path";
-import { createServer } from "./server";
 
 // https://vitejs.dev/config/
 export default defineConfig(({ mode }) => ({
   server: {
     host: "::",
     port: 8080,
+    // Gunakan proxy HANYA untuk development
+    proxy: {
+      "/api": {
+        target: "http://localhost:3000", // Pastikan server Express Anda berjalan di port 3000
+        changeOrigin: true,
+      },
+    },
     fs: {
       allow: ["./client", "./shared"],
       deny: [".env", ".env.*", "*.{crt,pem}", "**/.git/**", "server/**"],
@@ -16,7 +22,8 @@ export default defineConfig(({ mode }) => ({
   build: {
     outDir: "dist/spa",
   },
-  plugins: [react(), expressPlugin()],
+  // Hapus expressPlugin dari sini
+  plugins: [react()], 
   resolve: {
     alias: {
       "@": path.resolve(__dirname, "./client"),
@@ -24,17 +31,3 @@ export default defineConfig(({ mode }) => ({
     },
   },
 }));
-
-function expressPlugin(): Plugin {
-  return {
-    name: "express-plugin",
-    apply: "serve",
-    configureServer(server) {
-      // Import hanya saat serve
-      import("./server").then(({ createServer }) => {
-        const app = createServer();
-        server.middlewares.use(app);
-      });
-    },
-  };
-}
