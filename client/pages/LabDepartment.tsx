@@ -141,7 +141,22 @@ const labTestPackages = {
   },
 };
 
-// Types
+// Types - Disesuaikan dengan struktur PrintLabLayout
+type Patient = {
+  id: string | number;
+  name: string;
+  age: number;
+  gender: string;
+  phone: string;
+  address: string;
+};
+
+type Doctor = {
+  id: number;
+  name: string;
+  specialization?: string;
+};
+
 type LabTest = {
   id: string;
   patientId: string;
@@ -154,21 +169,9 @@ type LabTest = {
   priority: string;
   results: { [key: string]: any };
   notes: string;
-};
-
-type Patient = {
-  id: number;
-  name: string;
-  age: number;
-  gender: string;
-  phone: string;
-  address: string;
-};
-
-type Doctor = {
-  id: number;
-  name: string;
-  specialization?: string;
+  // Menambahkan properti yang dibutuhkan oleh PrintLabLayout
+  patients?: Patient;
+  doctors?: Doctor;
 };
 
 export default function LabDepartment() {
@@ -231,8 +234,23 @@ export default function LabDepartment() {
     onAfterPrint: () => setLabTestToPrint(null),
   });
 
+  // Helper function untuk menggabungkan data lab test dengan patient dan doctor
+  const enrichLabTestWithRelations = (labTest: LabTest): LabTest => {
+    const patient = patients.find((p) => String(p.id) === String(labTest.patientId));
+    const doctor = doctors.find((d) => d.name === labTest.doctor || String(d.id) === String(formData.doctorId));
+    
+    return {
+      ...labTest,
+      patients: patient,
+      doctors: doctor,
+    };
+  };
+
   const triggerLabPrint = (labTest: LabTest) => {
-    setLabTestToPrint(labTest);
+    // Enrich lab test dengan data patient dan doctor sebelum print
+    const enrichedLabTest = enrichLabTestWithRelations(labTest);
+    console.log("Data yang akan dicetak:", enrichedLabTest);
+    setLabTestToPrint(enrichedLabTest);
   };
 
   useEffect(() => {
@@ -346,6 +364,9 @@ export default function LabDepartment() {
             priority: test.priority || "Normal",
             results: test.results || {},
             notes: test.notes || "",
+            // Menambahkan relasi jika ada dalam response
+            patients: test.patients,
+            doctors: test.doctors,
           }))
         : [];
 
@@ -582,13 +603,15 @@ export default function LabDepartment() {
     return matchesSearch && matchesStatus && matchesCategory && matchesPriority;
   });
 
-  // Filter untuk print
-  const filteredTestsForPrint = labTestsData.filter(
-    (test) =>
-      test.patientName.toLowerCase().includes(printSearchTerm.toLowerCase()) ||
-      test.id.toLowerCase().includes(printSearchTerm.toLowerCase()) ||
-      test.testType.toLowerCase().includes(printSearchTerm.toLowerCase()),
-  );
+  // Filter untuk print - dengan enrichment
+  const filteredTestsForPrint = labTestsData
+    .filter(
+      (test) =>
+        test.patientName.toLowerCase().includes(printSearchTerm.toLowerCase()) ||
+        test.id.toLowerCase().includes(printSearchTerm.toLowerCase()) ||
+        test.testType.toLowerCase().includes(printSearchTerm.toLowerCase()),
+    )
+    .map(enrichLabTestWithRelations); // Enrich dengan data relasi
 
   // Utility functions
   const getStatusColor = (status: string) => {
@@ -706,11 +729,10 @@ export default function LabDepartment() {
         {labTestToPrint && (
           <PrintLabLayout
             ref={printLabComponentRef}
-            labTest={labTestToPrint}
-            patient={patients.find(
-              (p) => String(p.id) === labTestToPrint.patientId,
-            )}
-            doctor={doctors.find((d) => d.name === labTestToPrint.doctor)}
+            labTest={{
+              ...labTestToPrint,
+              doctors: labTestToPrint?.doctors as Doctor, // Ensure doctors is not optional
+            }}
           />
         )}
       </div>

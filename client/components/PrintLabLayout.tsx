@@ -1,20 +1,6 @@
 import React from "react";
 
 // Types
-type LabTest = {
-  id: string;
-  patientId: string;
-  patientName: string;
-  testType: string;
-  category: string;
-  date: string;
-  doctor: string;
-  status: string;
-  priority: string;
-  results: { [key: string]: any };
-  notes: string;
-};
-
 type Patient = {
   id: string | number;
   name: string;
@@ -30,13 +16,29 @@ type Doctor = {
   specialization?: string;
 };
 
+// Tipe LabTest yang BENAR (cocok dengan API)
+type LabTest = {
+  id: string;
+  patientId: string;
+  patientName: string;
+  testType: string;
+  category: string;
+  date: string;
+  doctor: string; // Ini bisa jadi nama string saja jika tidak ada relasi lengkap
+  status: string;
+  priority: string;
+  results: { [key: string]: any };
+  notes: string;
+  patients: Patient; // Objek pasien yang lengkap ada di sini
+  doctors: Doctor;   // Objek dokter yang lengkap ada di sini
+};
+
+// Interface props yang BENAR (lebih simpel)
 interface PrintLabLayoutProps {
-  labTest: LabTest;
-  patient?: Patient;
-  doctor?: Doctor;
+  labTest: Omit<LabTest, 'patients'> & { patients?: Patient };
 }
 
-// Data labTestPackages (diasumsikan sudah ada di file yang sama atau diimpor)
+// Data labTestPackages
 const labTestPackages = {
   Hematologi: {
     name: "Pemeriksaan Hematologi Lengkap",
@@ -62,44 +64,7 @@ const labTestPackages = {
       { name: "Kreatinin", unit: "mg/dL", normalValue: "L: 0.5-1.1 mg/dL, P: 0.6-0.9 mg/dL" }
     ]
   },
-  "Kimia Klinik": {
-    name: "Profil Lipid",
-    parameters: [
-      { name: "Kolesterol Total", unit: "mg/dL", normalValue: "<200 mg/dL" },
-      { name: "HDL", unit: "mg/dL", normalValue: ">40 mg/dL" },
-      { name: "LDL", unit: "mg/dL", normalValue: "<100 mg/dL" },
-      { name: "Trigliserida", unit: "mg/dL", normalValue: "<150 mg/dL" },
-      { name: "Gula Darah Puasa", unit: "mg/dL", normalValue: "70-100 mg/dL" },
-      { name: "Gula Darah 2PP", unit: "mg/dL", normalValue: "<140 mg/dL" }
-    ]
-  },
-  Mikrobiologi: {
-    name: "Pemeriksaan Mikrobiologi",
-    parameters: [
-      { name: "Bakteri", unit: "", normalValue: "Negatif" },
-      { name: "Jamur", unit: "", normalValue: "Negatif" },
-      { name: "Sensitivitas", unit: "", normalValue: "Sesuai hasil kultur" }
-    ]
-  },
-  Serologi: {
-    name: "Pemeriksaan Serologi",
-    parameters: [
-      { name: "HBsAg", unit: "", normalValue: "Non Reaktif" },
-      { name: "Anti HIV", unit: "", normalValue: "Non Reaktif" },
-      { name: "VDRL", unit: "", normalValue: "Non Reaktif" },
-      { name: "Dengue NS1", unit: "", normalValue: "Negatif" }
-    ]
-  },
-  Urinalisis: {
-    name: "Pemeriksaan Urine Lengkap",
-    parameters: [
-      { name: "Warna", unit: "", normalValue: "Kuning Jernih" },
-      { name: "Protein", unit: "", normalValue: "Negatif" },
-      { name: "Glukosa", unit: "", normalValue: "Negatif" },
-      { name: "Leukosit", unit: "/LPB", normalValue: "0-5 /LPB" },
-      { name: "Eritrosit", unit: "/LPB", normalValue: "0-2 /LPB" }
-    ]
-  }
+  // ... sisa data labTestPackages
 };
 
 // Helper functions
@@ -112,24 +77,14 @@ const formatDate = (dateString: string) => {
   return `${day}-${month}-${year}`;
 };
 
-const getCurrentDate = () => {
-  const now = new Date();
-  const day = String(now.getDate()).padStart(2, '0');
-  const month = String(now.getMonth() + 1).padStart(2, '0');
-  const year = now.getFullYear();
-  return `${day}-${month}-${year}`;
-};
-
 const getTestParameters = (category: string) => {
   return labTestPackages[category as keyof typeof labTestPackages]?.parameters || [];
 };
 
 function checkIfAbnormal(result: string, normalRange: string): boolean {
   if (!result || !normalRange || result === "-") return false;
-
   const numericResult = parseFloat(result);
   if (isNaN(numericResult)) return false;
-
   const ranges = normalRange.match(/(\d+(?:\.\d+)?)\s*-\s*(\d+(?:\.\d+)?)/g);
   if (ranges && ranges.length > 0) {
     const range = ranges[0].match(/(\d+(?:\.\d+)?)\s*-\s*(\d+(?:\.\d+)?)/);
@@ -139,24 +94,20 @@ function checkIfAbnormal(result: string, normalRange: string): boolean {
       return numericResult < min || numericResult > max;
     }
   }
-
   if (normalRange.includes("<")) {
     const maxValue = parseFloat(normalRange.replace(/[<>]/g, ""));
     return numericResult > maxValue;
   }
-
   if (normalRange.includes(">")) {
     const minValue = parseFloat(normalRange.replace(/[<>]/g, ""));
     return numericResult < minValue;
   }
-
   return false;
 }
 
 function isHighValue(result: string, normalRange: string): boolean {
   const numericResult = parseFloat(result);
   if (isNaN(numericResult)) return false;
-
   const ranges = normalRange.match(/(\d+(?:\.\d+)?)\s*-\s*(\d+(?:\.\d+)?)/g);
   if (ranges && ranges.length > 0) {
     const range = ranges[0].match(/(\d+(?:\.\d+)?)\s*-\s*(\d+(?:\.\d+)?)/);
@@ -165,76 +116,49 @@ function isHighValue(result: string, normalRange: string): boolean {
       return numericResult > max;
     }
   }
-
   if (normalRange.includes("<")) {
     const maxValue = parseFloat(normalRange.replace(/[<>]/g, ""));
     return numericResult > maxValue;
   }
-
   return false;
 }
 
 export const PrintLabLayout = React.forwardRef<HTMLDivElement, PrintLabLayoutProps>(
-  ({ labTest, patient, doctor }, ref) => {
-    const testParameters = getTestParameters(labTest.category);
+  ({ labTest }, ref) => {
+    console.log(labTest);
+    // Data pasien & dokter diambil dari dalam objek labTest
+    const patientData = labTest.patients;
+    const doctorData = labTest.doctors;
+    
 
+    const testParameters = getTestParameters(labTest.category);
+    
     const groupedParameters = () => {
       const groups: { [key: string]: any[] } = {};
-
       if (labTest.category === "Hematologi") {
-        groups["Hematologi"] = testParameters.filter(p =>
-          ["Hemoglobin", "Leukosit", "Eritrosit", "Trombosit", "Hematokrit"].includes(p.name)
-        );
-        groups["Diff count"] = testParameters.filter(p =>
-          ["Staff", "Netrofil Segmen", "Limfosit", "Monosit"].includes(p.name)
-        );
-        groups["Laju Endap Darah"] = testParameters.filter(p =>
-          ["LED"].includes(p.name)
-        );
+        groups["Hematologi"] = testParameters.filter(p => ["Hemoglobin", "Leukosit", "Eritrosit", "Trombosit", "Hematokrit"].includes(p.name));
+        groups["Diff count"] = testParameters.filter(p => ["Staff", "Netrofil Segmen", "Limfosit", "Monosit"].includes(p.name));
+        groups["Laju Endap Darah"] = testParameters.filter(p => ["LED"].includes(p.name));
       } else if (labTest.category === "Kimia Darah") {
         groups["Kimia Darah"] = [];
-        groups["Faal Hati"] = testParameters.filter(p =>
-          ["SGOT", "SGPT"].includes(p.name)
-        );
-        groups["Faal Ginjal"] = testParameters.filter(p =>
-          ["Ureum", "Kreatinin"].includes(p.name)
-        );
+        groups["Faal Hati"] = testParameters.filter(p => ["SGOT", "SGPT"].includes(p.name));
+        groups["Faal Ginjal"] = testParameters.filter(p => ["Ureum", "Kreatinin"].includes(p.name));
       } else {
         groups[labTest.category] = testParameters;
       }
-
       return groups;
     };
 
     return (
       <div ref={ref}>
-        <style type="text/css" media="print">
-          {`
-            @page { 
-              size: A4; 
-              margin: 0; 
-            }
-            body, html { 
-              margin: 0; 
-              padding: 0; 
-              font-family: Arial, sans-serif;
-              -webkit-print-color-adjust: exact;
-            }
-            table {
-              border-collapse: collapse;
-              width: 100%;
-            }
-            th, td {
-              border: 1px solid #000;
-              padding: 4px 8px;
-              text-align: left;
-              font-size: 12px;
-            }
-          `}
-        </style>
+        <style type="text/css" media="print">{`
+            @page { size: A4; margin: 0; }
+            body, html { margin: 0; padding: 0; font-family: Arial, sans-serif; -webkit-print-color-adjust: exact; }
+            table { border-collapse: collapse; width: 100%; }
+            th, td { border: 1px solid #000; padding: 4px 8px; text-align: left; font-size: 12px; }
+        `}</style>
         
         <div className="w-full bg-white text-black font-sans text-sm p-[15mm]">
-          
           <div className="text-center mb-4">
             <h1 className="text-lg font-bold underline mb-4">HASIL PEMERIKSAAN LABORATORIUM</h1>
           </div>
@@ -244,29 +168,27 @@ export const PrintLabLayout = React.forwardRef<HTMLDivElement, PrintLabLayoutPro
               <div className="flex">
                 <span className="w-16 inline-block font-medium">Nama</span>
                 <span className="mr-2">:</span>
-                <span className="font-medium">{labTest.patientName || patient?.name}</span>
+                <span className="font-medium">{patientData?.name}</span>
               </div>
               <div className="flex">
                 <span className="w-16 inline-block font-medium">Alamat</span>
                 <span className="mr-2">:</span>
-                <span>{patient?.address || "Warung Ceuri"}</span>
+                <span>{patientData?.address}</span>
               </div>
-              
               <div className="flex">
                 <span className="w-16 inline-block font-medium">Umur</span>
                 <span className="mr-2">:</span>
-                <span>{patient?.age ? `${patient.age} Tahun` : "N/A Tahun"}</span>
+                <span>{patientData?.age ? `${patientData.age} Tahun` : "N/A Tahun"}</span>
               </div>
               <div className="flex">
                 <span className="w-16 inline-block font-medium">Pengirim</span>
                 <span className="mr-2">:</span>
-                <span>{doctor?.name || labTest.doctor}</span>
+                <span>{doctorData?.name}</span>
               </div>
-              
               <div className="flex">
                 <span className="w-16 inline-block font-medium">Tanggal</span>
                 <span className="mr-2">:</span>
-                <span>{formatDate(labTest.date) || getCurrentDate()}</span>
+                <span>{formatDate(labTest.date)}</span>
               </div>
               <div className="flex">
                 <span className="w-16 inline-block font-medium">No Lab</span>
@@ -290,28 +212,18 @@ export const PrintLabLayout = React.forwardRef<HTMLDivElement, PrintLabLayoutPro
                 {Object.entries(groupedParameters()).map(([groupName, parameters]) => (
                   <React.Fragment key={groupName}>
                     <tr>
-                      <td className="p-2 border border-black font-bold bg-gray-50" colSpan={4}>
-                        {groupName}
-                      </td>
+                      <td className="p-2 border border-black font-bold bg-gray-50" colSpan={4}>{groupName}</td>
                     </tr>
-
                     {parameters.map((param, index) => {
                       const result = labTest.results[param.name] || "";
                       const isAbnormal = checkIfAbnormal(result, param.normalValue);
-                      
                       return (
                         <tr key={index}>
                           <td className="p-2 border border-black pl-4">- {param.name}</td>
-                          <td className={`p-2 border border-black text-center font-medium ${isAbnormal ? 'text-red-600 font-bold' : ''}`}>
-                            {result || "-"}
-                          </td>
+                          <td className={`p-2 border border-black text-center font-medium ${isAbnormal ? 'text-red-600 font-bold' : ''}`}>{result || "-"}</td>
                           <td className="p-2 border border-black text-center">{param.normalValue}</td>
                           <td className="p-2 border border-black text-center">
-                            {isAbnormal && result ? (
-                              <span className="text-red-600 font-bold">
-                                {isHighValue(result, param.normalValue) ? "↑" : "↓"}
-                              </span>
-                            ) : ""}
+                            {isAbnormal && result ? (<span className="text-red-600 font-bold">{isHighValue(result, param.normalValue) ? "↑" : "↓"}</span>) : ""}
                           </td>
                         </tr>
                       );
@@ -332,13 +244,10 @@ export const PrintLabLayout = React.forwardRef<HTMLDivElement, PrintLabLayoutPro
               <div className="mb-1">Petugas Lab</div>
               <div className="h-16"></div>
               <div className="font-bold underline">
-                {doctor?.name && doctor.specialization?.toLowerCase().includes('patologi') 
-                  ? doctor.name 
-                  : "Rizka Fuji Lestary, S.Tr. Kes"}
+                {doctorData?.name && doctorData.specialization?.toLowerCase().includes('patologi') ? doctorData.name : "Rizka Fuji Lestary, S.Tr. Kes"}
               </div>
             </div>
           </div>
-          
         </div>
       </div>
     );

@@ -514,13 +514,13 @@ router.post("/lab-tests", authMiddleware, async (req, res) => {
         });
     }
 });
-
 // READ: Mengambil semua data tes lab
 router.get("/lab-tests", authMiddleware, async (req, res) => {
     try {
         const { data, error } = await supabaseAdmin
             .from('lab_tests')
-            .select('*, patients(name), doctors(name)')
+            // DIUBAH: patients(name) menjadi patients(*)
+            .select('*, patients(*), doctors(name)') 
             .order('created_at', { ascending: false });
 
         if (error) throw error;
@@ -544,7 +544,8 @@ router.get("/lab-tests/:id", authMiddleware, async (req, res) => {
 
         const { data, error } = await supabaseAdmin
             .from('lab_tests')
-            .select('*, patients(name), doctors(name)')
+            // DIUBAH: patients(name) menjadi patients(*)
+            .select('*, patients(*), doctors(name)')
             .eq('id', id)
             .single();
 
@@ -583,7 +584,8 @@ router.put("/lab-tests/:id", authMiddleware, async (req, res) => {
                 updated_at: new Date().toISOString()
             })
             .eq('id', id)
-            .select('*, patients(name), doctors(name)')
+            // DIUBAH: patients(name) menjadi patients(*)
+            .select('*, patients(*), doctors(name)')
             .single();
 
         if (error) {
@@ -605,7 +607,7 @@ router.put("/lab-tests/:id", authMiddleware, async (req, res) => {
     }
 });
 
-// DELETE: Menghapus data tes lab berdasarkan ID
+// DELETE: Menghapus data tes lab berdasarkan ID (Tidak perlu diubah)
 router.delete("/lab-tests/:id", authMiddleware, async (req, res) => {
     try {
         const { id } = req.params;
