@@ -36,7 +36,7 @@ interface PrintLabLayoutProps {
   doctor?: Doctor;
 }
 
-// Lab Test Packages dengan nilai rujukan tetap (sama seperti di LabDepartment)
+// Data labTestPackages (diasumsikan sudah ada di file yang sama atau diimpor)
 const labTestPackages = {
   Hematologi: {
     name: "Pemeriksaan Hematologi Lengkap",
@@ -120,22 +120,18 @@ const getCurrentDate = () => {
   return `${day}-${month}-${year}`;
 };
 
-// Function to get parameters for the selected category
 const getTestParameters = (category: string) => {
   return labTestPackages[category as keyof typeof labTestPackages]?.parameters || [];
 };
 
-// Helper functions to determine if values are abnormal
 function checkIfAbnormal(result: string, normalRange: string): boolean {
   if (!result || !normalRange || result === "-") return false;
-  
+
   const numericResult = parseFloat(result);
   if (isNaN(numericResult)) return false;
-  
-  // Handle range like "13-18" or "L: 13-18 g/dL, P: 12-16 g/dL"
+
   const ranges = normalRange.match(/(\d+(?:\.\d+)?)\s*-\s*(\d+(?:\.\d+)?)/g);
   if (ranges && ranges.length > 0) {
-    // Get first range for simplicity
     const range = ranges[0].match(/(\d+(?:\.\d+)?)\s*-\s*(\d+(?:\.\d+)?)/);
     if (range) {
       const min = parseFloat(range[1]);
@@ -143,24 +139,24 @@ function checkIfAbnormal(result: string, normalRange: string): boolean {
       return numericResult < min || numericResult > max;
     }
   }
-  
+
   if (normalRange.includes("<")) {
     const maxValue = parseFloat(normalRange.replace(/[<>]/g, ""));
     return numericResult > maxValue;
   }
-  
+
   if (normalRange.includes(">")) {
     const minValue = parseFloat(normalRange.replace(/[<>]/g, ""));
     return numericResult < minValue;
   }
-  
+
   return false;
 }
 
 function isHighValue(result: string, normalRange: string): boolean {
   const numericResult = parseFloat(result);
   if (isNaN(numericResult)) return false;
-  
+
   const ranges = normalRange.match(/(\d+(?:\.\d+)?)\s*-\s*(\d+(?:\.\d+)?)/g);
   if (ranges && ranges.length > 0) {
     const range = ranges[0].match(/(\d+(?:\.\d+)?)\s*-\s*(\d+(?:\.\d+)?)/);
@@ -169,45 +165,44 @@ function isHighValue(result: string, normalRange: string): boolean {
       return numericResult > max;
     }
   }
-  
+
   if (normalRange.includes("<")) {
     const maxValue = parseFloat(normalRange.replace(/[<>]/g, ""));
     return numericResult > maxValue;
   }
-  
+
   return false;
 }
 
 export const PrintLabLayout = React.forwardRef<HTMLDivElement, PrintLabLayoutProps>(
   ({ labTest, patient, doctor }, ref) => {
     const testParameters = getTestParameters(labTest.category);
-    
-    // Group parameters by main categories for better display
+
     const groupedParameters = () => {
       const groups: { [key: string]: any[] } = {};
-      
+
       if (labTest.category === "Hematologi") {
-        groups["Hematologi"] = testParameters.filter(p => 
+        groups["Hematologi"] = testParameters.filter(p =>
           ["Hemoglobin", "Leukosit", "Eritrosit", "Trombosit", "Hematokrit"].includes(p.name)
         );
-        groups["Diff count"] = testParameters.filter(p => 
+        groups["Diff count"] = testParameters.filter(p =>
           ["Staff", "Netrofil Segmen", "Limfosit", "Monosit"].includes(p.name)
         );
-        groups["Laju Endap Darah"] = testParameters.filter(p => 
+        groups["Laju Endap Darah"] = testParameters.filter(p =>
           ["LED"].includes(p.name)
         );
       } else if (labTest.category === "Kimia Darah") {
         groups["Kimia Darah"] = [];
-        groups["Faal Hati"] = testParameters.filter(p => 
+        groups["Faal Hati"] = testParameters.filter(p =>
           ["SGOT", "SGPT"].includes(p.name)
         );
-        groups["Faal Ginjal"] = testParameters.filter(p => 
+        groups["Faal Ginjal"] = testParameters.filter(p =>
           ["Ureum", "Kreatinin"].includes(p.name)
         );
       } else {
         groups[labTest.category] = testParameters;
       }
-      
+
       return groups;
     };
 
@@ -217,15 +212,13 @@ export const PrintLabLayout = React.forwardRef<HTMLDivElement, PrintLabLayoutPro
           {`
             @page { 
               size: A4; 
-              margin: 15mm;
+              margin: 0; 
             }
             body, html { 
               margin: 0; 
               padding: 0; 
               font-family: Arial, sans-serif;
-            }
-            .no-print { 
-              display: none; 
+              -webkit-print-color-adjust: exact;
             }
             table {
               border-collapse: collapse;
@@ -237,35 +230,26 @@ export const PrintLabLayout = React.forwardRef<HTMLDivElement, PrintLabLayoutPro
               text-align: left;
               font-size: 12px;
             }
-            .abnormal {
-              color: red;
-              font-weight: bold;
-            }
-            .center {
-              text-align: center;
-            }
           `}
         </style>
         
-        <div className="w-full bg-white text-black font-sans text-sm">
+        <div className="w-full bg-white text-black font-sans text-sm p-[15mm]">
           
-          {/* Header */}
           <div className="text-center mb-4">
             <h1 className="text-lg font-bold underline mb-4">HASIL PEMERIKSAAN LABORATORIUM</h1>
           </div>
 
-          {/* Patient Information */}
           <div className="mb-4">
             <div className="grid grid-cols-2 gap-x-8 gap-y-1 text-sm">
               <div className="flex">
                 <span className="w-16 inline-block font-medium">Nama</span>
                 <span className="mr-2">:</span>
-                <span className="text-blue-600 font-medium">{labTest.patientName || patient?.name}</span>
+                <span className="font-medium">{labTest.patientName || patient?.name}</span>
               </div>
               <div className="flex">
                 <span className="w-16 inline-block font-medium">Alamat</span>
                 <span className="mr-2">:</span>
-                <span className="text-blue-600">{patient?.address || "Warung Ceuri"}</span>
+                <span>{patient?.address || "Warung Ceuri"}</span>
               </div>
               
               <div className="flex">
@@ -276,7 +260,7 @@ export const PrintLabLayout = React.forwardRef<HTMLDivElement, PrintLabLayoutPro
               <div className="flex">
                 <span className="w-16 inline-block font-medium">Pengirim</span>
                 <span className="mr-2">:</span>
-                <span className="text-blue-600">{doctor?.name || labTest.doctor}</span>
+                <span>{doctor?.name || labTest.doctor}</span>
               </div>
               
               <div className="flex">
@@ -287,15 +271,13 @@ export const PrintLabLayout = React.forwardRef<HTMLDivElement, PrintLabLayoutPro
               <div className="flex">
                 <span className="w-16 inline-block font-medium">No Lab</span>
                 <span className="mr-2">:</span>
-                <span className="text-blue-600">{labTest.id}</span>
+                <span>{labTest.id}</span>
               </div>
             </div>
           </div>
 
-          {/* Test Results Table */}
           <div className="mb-6">
             <table className="w-full border-collapse border border-black">
-              {/* Table Header */}
               <thead>
                 <tr className="bg-gray-100">
                   <th className="p-2 border border-black font-bold text-center w-1/4">Pemeriksaan</th>
@@ -305,17 +287,14 @@ export const PrintLabLayout = React.forwardRef<HTMLDivElement, PrintLabLayoutPro
                 </tr>
               </thead>
               <tbody>
-                {/* Test Results */}
                 {Object.entries(groupedParameters()).map(([groupName, parameters]) => (
                   <React.Fragment key={groupName}>
-                    {/* Group Header */}
                     <tr>
                       <td className="p-2 border border-black font-bold bg-gray-50" colSpan={4}>
                         {groupName}
                       </td>
                     </tr>
 
-                    {/* Parameters */}
                     {parameters.map((param, index) => {
                       const result = labTest.results[param.name] || "";
                       const isAbnormal = checkIfAbnormal(result, param.normalValue);
@@ -323,9 +302,8 @@ export const PrintLabLayout = React.forwardRef<HTMLDivElement, PrintLabLayoutPro
                       return (
                         <tr key={index}>
                           <td className="p-2 border border-black pl-4">- {param.name}</td>
-                          <td className={`p-2 border border-black text-center font-medium ${isAbnormal ? 'text-red-600' : ''}`}>
+                          <td className={`p-2 border border-black text-center font-medium ${isAbnormal ? 'text-red-600 font-bold' : ''}`}>
                             {result || "-"}
-                            {result && param.unit && ` ${param.unit}`}
                           </td>
                           <td className="p-2 border border-black text-center">{param.normalValue}</td>
                           <td className="p-2 border border-black text-center">
@@ -344,13 +322,11 @@ export const PrintLabLayout = React.forwardRef<HTMLDivElement, PrintLabLayoutPro
             </table>
           </div>
 
-          {/* Catatan Section */}
           <div className="mb-6">
             <div className="font-bold mb-1">Catatan:</div>
             <div className="text-sm">{labTest.notes || "X"}</div>
           </div>
 
-          {/* Footer */}
           <div className="flex justify-end mt-8">
             <div className="text-center">
               <div className="mb-1">Petugas Lab</div>
@@ -362,11 +338,7 @@ export const PrintLabLayout = React.forwardRef<HTMLDivElement, PrintLabLayoutPro
               </div>
             </div>
           </div>
-
-          {/* Print Date Footer */}
-          <div className="mt-8 text-xs text-gray-500 text-center">
-            Dicetak pada: {getCurrentDate()} oleh {doctor?.name || "Dr. Sari Indah"}
-          </div>
+          
         </div>
       </div>
     );
