@@ -1,6 +1,9 @@
 import { useState, useRef, useEffect } from "react";
 import { supabase } from "@/lib/supabaseClient";
 import { useReactToPrint } from "react-to-print";
+
+import { PrintLayout } from "@/components/PrintLayout";
+
 import {
   Card,
   CardContent,
@@ -81,7 +84,7 @@ type XrayExamination = {
   image_urls: string[];
   created_at: string;
   updated_at: string;
-  patients?: { name: string; age: number; gender: string };
+  patients?: Patient;
   doctors?: { name: string };
 };
 
@@ -122,13 +125,17 @@ export default function XRayDepartment() {
   const [isViewModalOpen, setIsViewModalOpen] = useState(false);
   const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
   const [isPrintModalOpen, setIsPrintModalOpen] = useState(false);
-  
-  const [selectedXray, setSelectedXray] = useState<XrayExamination | null>(null);
+
+  const [selectedXray, setSelectedXray] = useState<XrayExamination | null>(
+    null,
+  );
   const [editingXray, setEditingXray] = useState<XrayExamination | null>(null);
-  const [xrayToDelete, setXrayToDelete] = useState<XrayExamination | null>(null);
+  const [xrayToDelete, setXrayToDelete] = useState<XrayExamination | null>(
+    null,
+  );
   const [selectedImage, setSelectedImage] = useState<string | null>(null);
   const [uploadFiles, setUploadFiles] = useState<File[]>([]);
-  
+
   // Print states
   const [printSearchTerm, setPrintSearchTerm] = useState("");
   const [xrayToPrint, setXrayToPrint] = useState<XrayExamination | null>(null);
@@ -166,24 +173,27 @@ export default function XRayDepartment() {
   useEffect(() => {
     const initializeAuth = async () => {
       try {
-        const { data: { session }, error } = await supabase.auth.getSession();
-        
+        const {
+          data: { session },
+          error,
+        } = await supabase.auth.getSession();
+
         if (error) {
-          console.error('Session error:', error);
-          window.location.href = '/login';
+          console.error("Session error:", error);
+          window.location.href = "/login";
           return;
         }
-        
+
         if (!session) {
-          console.log('No active session found');
-          window.location.href = '/login';
+          console.log("No active session found");
+          window.location.href = "/login";
           return;
         }
-        
+
         setIsAuthenticated(true);
       } catch (error) {
-        console.error('Auth initialization error:', error);
-        window.location.href = '/login';
+        console.error("Auth initialization error:", error);
+        window.location.href = "/login";
       } finally {
         setIsAuthLoading(false);
       }
@@ -191,16 +201,16 @@ export default function XRayDepartment() {
 
     initializeAuth();
 
-    const { data: { subscription } } = supabase.auth.onAuthStateChange(
-      async (event, session) => {
-        if (event === 'SIGNED_OUT' || !session) {
-          setIsAuthenticated(false);
-          window.location.href = '/login';
-        } else if (session) {
-          setIsAuthenticated(true);
-        }
+    const {
+      data: { subscription },
+    } = supabase.auth.onAuthStateChange(async (event, session) => {
+      if (event === "SIGNED_OUT" || !session) {
+        setIsAuthenticated(false);
+        window.location.href = "/login";
+      } else if (session) {
+        setIsAuthenticated(true);
       }
-    );
+    });
 
     return () => subscription.unsubscribe();
   }, []);
@@ -208,37 +218,43 @@ export default function XRayDepartment() {
   // --- Auth Helper Functions ---
   const getAuthHeader = async () => {
     try {
-      const { data: { session }, error } = await supabase.auth.getSession();
-      
+      const {
+        data: { session },
+        error,
+      } = await supabase.auth.getSession();
+
       if (error || !session?.access_token) {
-        window.location.href = '/login';
+        window.location.href = "/login";
         throw new Error("Tidak ada sesi aktif. Silakan login kembali.");
       }
-      
+
       const headers = new Headers();
-      headers.append('Authorization', `Bearer ${session.access_token}`);
+      headers.append("Authorization", `Bearer ${session.access_token}`);
       return headers;
     } catch (error) {
-      console.error('Auth header error:', error);
+      console.error("Auth header error:", error);
       throw error;
     }
   };
 
   const getJsonAuthHeader = async () => {
     try {
-      const { data: { session }, error } = await supabase.auth.getSession();
-      
+      const {
+        data: { session },
+        error,
+      } = await supabase.auth.getSession();
+
       if (error || !session?.access_token) {
-        window.location.href = '/login';
+        window.location.href = "/login";
         throw new Error("Tidak ada sesi aktif. Silakan login kembali.");
       }
-      
-      return { 
-        'Authorization': `Bearer ${session.access_token}`,
-        'Content-Type': 'application/json'
+
+      return {
+        Authorization: `Bearer ${session.access_token}`,
+        "Content-Type": "application/json",
       };
     } catch (error) {
-      console.error('Auth header error:', error);
+      console.error("Auth header error:", error);
       throw error;
     }
   };
@@ -248,19 +264,19 @@ export default function XRayDepartment() {
     try {
       const headers = await getAuthHeader();
       const response = await fetch("/api/xray", { headers });
-      
+
       if (response.status === 401) {
         await supabase.auth.signOut();
-        window.location.href = '/login';
+        window.location.href = "/login";
         return;
       }
-      
+
       if (response.ok) {
         const data = await response.json();
         setXrayData(data);
       }
     } catch (error) {
-      console.error('Fetch X-ray examinations error:', error);
+      console.error("Fetch X-ray examinations error:", error);
     }
   };
 
@@ -268,13 +284,13 @@ export default function XRayDepartment() {
     try {
       const headers = await getAuthHeader();
       const response = await fetch("/api/patients", { headers });
-      
+
       if (response.ok) {
         const data = await response.json();
         setPatients(data);
       }
     } catch (error) {
-      console.error('Fetch patients error:', error);
+      console.error("Fetch patients error:", error);
     }
   };
 
@@ -282,13 +298,13 @@ export default function XRayDepartment() {
     try {
       const headers = await getAuthHeader();
       const response = await fetch("/api/doctors", { headers });
-      
+
       if (response.ok) {
         const data = await response.json();
         setDoctors(data);
       }
     } catch (error) {
-      console.error('Fetch doctors error:', error);
+      console.error("Fetch doctors error:", error);
     }
   };
 
@@ -332,7 +348,7 @@ export default function XRayDepartment() {
     try {
       const authHeaders = await getAuthHeader();
       const submissionData = new FormData();
-      
+
       // Add form data
       Object.entries(formData).forEach(([key, value]) => {
         submissionData.append(key, value);
@@ -340,7 +356,7 @@ export default function XRayDepartment() {
 
       // Add image files
       uploadFiles.forEach((file, index) => {
-        submissionData.append('xrayImages', file);
+        submissionData.append("xrayImages", file);
       });
 
       const response = await fetch("/api/xray", {
@@ -351,7 +367,7 @@ export default function XRayDepartment() {
 
       if (response.status === 401) {
         await supabase.auth.signOut();
-        window.location.href = '/login';
+        window.location.href = "/login";
         return;
       }
 
@@ -372,11 +388,11 @@ export default function XRayDepartment() {
 
   const handleUpdate = async () => {
     if (!editingXray) return;
-    
+
     try {
       const headers = await getJsonAuthHeader();
       const response = await fetch(`/api/xray/${editingXray.id}`, {
-        method: 'PUT',
+        method: "PUT",
         headers,
         body: JSON.stringify({
           examination_type: formData.examination_type,
@@ -384,15 +400,15 @@ export default function XRayDepartment() {
           status: formData.status,
           notes: formData.notes,
           doctor_id: formData.doctor_id ? parseInt(formData.doctor_id) : null,
-        })
+        }),
       });
-      
+
       if (response.status === 401) {
         await supabase.auth.signOut();
-        window.location.href = '/login';
+        window.location.href = "/login";
         return;
       }
-      
+
       if (response.ok) {
         alert("Data pemeriksaan berhasil diupdate.");
         closeEditModal();
@@ -408,20 +424,20 @@ export default function XRayDepartment() {
 
   const handleDelete = async () => {
     if (!xrayToDelete) return;
-    
+
     try {
       const headers = await getAuthHeader();
-      const response = await fetch(`/api/xray/${xrayToDelete.id}`, { 
-        method: 'DELETE',
-        headers 
+      const response = await fetch(`/api/xray/${xrayToDelete.id}`, {
+        method: "DELETE",
+        headers,
       });
-      
+
       if (response.status === 401) {
         await supabase.auth.signOut();
-        window.location.href = '/login';
+        window.location.href = "/login";
         return;
       }
-      
+
       if (response.ok) {
         alert("Pemeriksaan X-Ray berhasil dihapus.");
         closeDeleteModal();
@@ -529,7 +545,9 @@ export default function XRayDepartment() {
     return (
       patientName.toLowerCase().includes(printSearchTerm.toLowerCase()) ||
       String(xray.id).toLowerCase().includes(printSearchTerm.toLowerCase()) ||
-      xray.examination_type.toLowerCase().includes(printSearchTerm.toLowerCase())
+      xray.examination_type
+        .toLowerCase()
+        .includes(printSearchTerm.toLowerCase())
     );
   });
 
@@ -577,38 +595,14 @@ export default function XRayDepartment() {
   return (
     <div className="space-y-6">
       {/* Print Component (Hidden) */}
-      <div style={{ display: 'none' }}>
+      <div style={{ display: "none" }}>
         {xrayToPrint && (
-          <div ref={printXrayComponentRef} className="p-8 bg-white">
-            <div className="text-center mb-6">
-              <h1 className="text-2xl font-bold">HASIL PEMERIKSAAN RADIOLOGI</h1>
-              <p className="text-sm text-gray-600 mt-2">Klinik Prima Husada</p>
-            </div>
-            <div className="grid grid-cols-2 gap-4 mb-6">
-              <div>
-                <p><strong>ID Pemeriksaan:</strong> XR{String(xrayToPrint.id).padStart(3, '0')}</p>
-                <p><strong>Pasien:</strong> {xrayToPrint.patients?.name}</p>
-                <p><strong>Umur:</strong> {xrayToPrint.patients?.age} tahun</p>
-                <p><strong>Jenis Kelamin:</strong> {xrayToPrint.patients?.gender}</p>
-              </div>
-              <div>
-                <p><strong>Jenis Pemeriksaan:</strong> {xrayToPrint.examination_type}</p>
-                <p><strong>Tanggal:</strong> {formatDate(xrayToPrint.examination_date)}</p>
-                <p><strong>Dokter:</strong> {xrayToPrint.doctors?.name}</p>
-                <p><strong>Status:</strong> {xrayToPrint.status}</p>
-              </div>
-            </div>
-            <div className="mb-6">
-              <h3 className="font-bold mb-2">Catatan Pemeriksaan:</h3>
-              <p className="text-sm">{xrayToPrint.notes || "Tidak ada catatan khusus."}</p>
-            </div>
-            <div className="text-right mt-8">
-              <p>Petugas Radiologi</p>
-              <div className="mt-12">
-                <p className="font-bold">{xrayToPrint.doctors?.name || "Dr. Sari Indah"}</p>
-              </div>
-            </div>
-          </div>
+          <PrintLayout
+            ref={printXrayComponentRef}
+            xrayData={xrayToPrint}
+            patient={patients.find((p) => p.id === xrayToPrint.patient_id)}
+            doctor={doctors.find((d) => d.id === xrayToPrint.doctor_id)}
+          />
         )}
       </div>
 
@@ -632,7 +626,9 @@ export default function XRayDepartment() {
             <DialogContent className="max-w-4xl">
               <DialogHeader>
                 <DialogTitle>Pilih Pemeriksaan untuk Dicetak</DialogTitle>
-                <DialogDescription>Cari dan pilih pemeriksaan yang laporannya ingin Anda cetak.</DialogDescription>
+                <DialogDescription>
+                  Cari dan pilih pemeriksaan yang laporannya ingin Anda cetak.
+                </DialogDescription>
               </DialogHeader>
               <div className="my-4">
                 <div className="relative">
@@ -660,17 +656,24 @@ export default function XRayDepartment() {
                   <TableBody>
                     {filteredXraysForPrint.map((xray) => (
                       <TableRow key={xray.id}>
-                        <TableCell className="font-medium">XR{String(xray.id).padStart(3, '0')}</TableCell>
+                        <TableCell className="font-medium">
+                          XR{String(xray.id).padStart(3, "0")}
+                        </TableCell>
                         <TableCell>{xray.patients?.name}</TableCell>
                         <TableCell>{xray.examination_type}</TableCell>
-                        <TableCell>{formatDate(xray.examination_date)}</TableCell>
+                        <TableCell>
+                          {formatDate(xray.examination_date)}
+                        </TableCell>
                         <TableCell>
                           <Badge className={getStatusColor(xray.status)}>
                             {xray.status}
                           </Badge>
                         </TableCell>
                         <TableCell className="text-right">
-                          <Button size="sm" onClick={() => triggerXrayPrint(xray)}>
+                          <Button
+                            size="sm"
+                            onClick={() => triggerXrayPrint(xray)}
+                          >
                             <Printer className="w-3 h-3 mr-2" />
                             Cetak
                           </Button>
@@ -710,7 +713,10 @@ export default function XRayDepartment() {
                       <Select
                         value={formData.patient_id}
                         onValueChange={(value) =>
-                          setFormData(prev => ({ ...prev, patient_id: value }))
+                          setFormData((prev) => ({
+                            ...prev,
+                            patient_id: value,
+                          }))
                         }
                       >
                         <SelectTrigger>
@@ -718,7 +724,10 @@ export default function XRayDepartment() {
                         </SelectTrigger>
                         <SelectContent>
                           {patients.map((patient) => (
-                            <SelectItem key={patient.id} value={String(patient.id)}>
+                            <SelectItem
+                              key={patient.id}
+                              value={String(patient.id)}
+                            >
                               {patient.id} - {patient.name}
                             </SelectItem>
                           ))}
@@ -730,15 +739,22 @@ export default function XRayDepartment() {
                       <Select
                         value={formData.examination_type}
                         onValueChange={(value) =>
-                          setFormData(prev => ({ ...prev, examination_type: value }))
+                          setFormData((prev) => ({
+                            ...prev,
+                            examination_type: value,
+                          }))
                         }
                       >
                         <SelectTrigger>
                           <SelectValue placeholder="Pilih jenis pemeriksaan" />
                         </SelectTrigger>
                         <SelectContent>
-                          <SelectItem value="Rontgen Dada">Rontgen Dada</SelectItem>
-                          <SelectItem value="Rontgen Tulang">Rontgen Tulang</SelectItem>
+                          <SelectItem value="Rontgen Dada">
+                            Rontgen Dada
+                          </SelectItem>
+                          <SelectItem value="Rontgen Tulang">
+                            Rontgen Tulang
+                          </SelectItem>
                           <SelectItem value="CT Scan">CT Scan</SelectItem>
                           <SelectItem value="MRI">MRI</SelectItem>
                           <SelectItem value="Mammografi">Mammografi</SelectItem>
@@ -751,7 +767,7 @@ export default function XRayDepartment() {
                       <Select
                         value={formData.doctor_id}
                         onValueChange={(value) =>
-                          setFormData(prev => ({ ...prev, doctor_id: value }))
+                          setFormData((prev) => ({ ...prev, doctor_id: value }))
                         }
                       >
                         <SelectTrigger>
@@ -759,7 +775,10 @@ export default function XRayDepartment() {
                         </SelectTrigger>
                         <SelectContent>
                           {doctors.map((doctor) => (
-                            <SelectItem key={doctor.id} value={String(doctor.id)}>
+                            <SelectItem
+                              key={doctor.id}
+                              value={String(doctor.id)}
+                            >
                               {doctor.name}
                             </SelectItem>
                           ))}
@@ -773,7 +792,10 @@ export default function XRayDepartment() {
                         type="date"
                         value={formData.examination_date}
                         onChange={(e) =>
-                          setFormData(prev => ({ ...prev, examination_date: e.target.value }))
+                          setFormData((prev) => ({
+                            ...prev,
+                            examination_date: e.target.value,
+                          }))
                         }
                       />
                     </div>
@@ -784,7 +806,10 @@ export default function XRayDepartment() {
                         placeholder="Masukkan catatan atau temuan pemeriksaan..."
                         value={formData.notes}
                         onChange={(e) =>
-                          setFormData(prev => ({ ...prev, notes: e.target.value }))
+                          setFormData((prev) => ({
+                            ...prev,
+                            notes: e.target.value,
+                          }))
                         }
                         rows={4}
                       />
@@ -887,7 +912,10 @@ export default function XRayDepartment() {
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold">
-              {xrayData.reduce((sum, xray) => sum + (xray.image_urls?.length || 0), 0)}
+              {xrayData.reduce(
+                (sum, xray) => sum + (xray.image_urls?.length || 0),
+                0,
+              )}
             </div>
             <p className="text-xs text-muted-foreground">File radiologi</p>
           </CardContent>
@@ -990,11 +1018,13 @@ export default function XRayDepartment() {
                 filteredXrays.map((xray) => (
                   <TableRow key={xray.id}>
                     <TableCell className="font-medium">
-                      XR{String(xray.id).padStart(3, '0')}
+                      XR{String(xray.id).padStart(3, "0")}
                     </TableCell>
                     <TableCell>
                       <div>
-                        <div className="font-medium">{xray.patients?.name || "N/A"}</div>
+                        <div className="font-medium">
+                          {xray.patients?.name || "N/A"}
+                        </div>
                         <div className="text-sm text-muted-foreground">
                           ID: {xray.patient_id}
                         </div>
@@ -1031,12 +1061,14 @@ export default function XRayDepartment() {
                             <Edit className="mr-2 h-4 w-4" />
                             Edit
                           </DropdownMenuItem>
-                          <DropdownMenuItem onClick={() => triggerXrayPrint(xray)}>
+                          <DropdownMenuItem
+                            onClick={() => triggerXrayPrint(xray)}
+                          >
                             <Printer className="mr-2 h-4 w-4" />
                             Cetak Laporan
                           </DropdownMenuItem>
                           <DropdownMenuSeparator />
-                          <DropdownMenuItem 
+                          <DropdownMenuItem
                             className="text-red-600"
                             onClick={() => openDeleteModal(xray)}
                           >
@@ -1050,7 +1082,10 @@ export default function XRayDepartment() {
                 ))
               ) : (
                 <TableRow>
-                  <TableCell colSpan={8} className="text-center py-8 text-muted-foreground">
+                  <TableCell
+                    colSpan={8}
+                    className="text-center py-8 text-muted-foreground"
+                  >
                     Tidak ada data pemeriksaan
                   </TableCell>
                 </TableRow>
@@ -1065,7 +1100,9 @@ export default function XRayDepartment() {
         <Dialog open={isViewModalOpen} onOpenChange={() => closeViewModal()}>
           <DialogContent className="max-w-6xl max-h-[90vh] overflow-y-auto">
             <DialogHeader>
-              <DialogTitle>Detail Pemeriksaan: XR{String(selectedXray.id).padStart(3, '0')}</DialogTitle>
+              <DialogTitle>
+                Detail Pemeriksaan: XR{String(selectedXray.id).padStart(3, "0")}
+              </DialogTitle>
               <DialogDescription>
                 {selectedXray.patients?.name} - {selectedXray.examination_type}
               </DialogDescription>
@@ -1076,12 +1113,17 @@ export default function XRayDepartment() {
                   <h3 className="font-semibold mb-2">Informasi Pemeriksaan</h3>
                   <div className="space-y-2 text-sm">
                     <div className="flex justify-between">
-                      <span className="text-muted-foreground">ID Pemeriksaan:</span>
-                      <span>XR{String(selectedXray.id).padStart(3, '0')}</span>
+                      <span className="text-muted-foreground">
+                        ID Pemeriksaan:
+                      </span>
+                      <span>XR{String(selectedXray.id).padStart(3, "0")}</span>
                     </div>
                     <div className="flex justify-between">
                       <span className="text-muted-foreground">Pasien:</span>
-                      <span>{selectedXray.patients?.name} (ID: {selectedXray.patient_id})</span>
+                      <span>
+                        {selectedXray.patients?.name} (ID:{" "}
+                        {selectedXray.patient_id})
+                      </span>
                     </div>
                     <div className="flex justify-between">
                       <span className="text-muted-foreground">Jenis:</span>
@@ -1123,19 +1165,23 @@ export default function XRayDepartment() {
                         onClick={() => setSelectedImage(imageUrl)}
                       >
                         <div className="aspect-square bg-muted rounded flex items-center justify-center mb-2">
-                          <img 
-                            src={imageUrl} 
+                          <img
+                            src={imageUrl}
                             alt={`X-ray ${index + 1}`}
                             className="w-full h-full object-cover rounded"
                             onError={(e) => {
-                              e.currentTarget.style.display = 'none';
-                              const nextElement = e.currentTarget.nextSibling as HTMLElement;
+                              e.currentTarget.style.display = "none";
+                              const nextElement = e.currentTarget
+                                .nextSibling as HTMLElement;
                               if (nextElement && nextElement.style) {
-                                nextElement.style.display = 'flex';
+                                nextElement.style.display = "flex";
                               }
                             }}
                           />
-                          <div style={{ display: 'none' }} className="flex items-center justify-center w-full h-full">
+                          <div
+                            style={{ display: "none" }}
+                            className="flex items-center justify-center w-full h-full"
+                          >
                             <FileImage className="w-8 h-8 text-muted-foreground" />
                           </div>
                         </div>
@@ -1157,7 +1203,12 @@ export default function XRayDepartment() {
               <Button variant="outline" onClick={closeViewModal}>
                 Tutup
               </Button>
-              <Button onClick={() => { closeViewModal(); openEditModal(selectedXray); }}>
+              <Button
+                onClick={() => {
+                  closeViewModal();
+                  openEditModal(selectedXray);
+                }}
+              >
                 Edit Pemeriksaan
               </Button>
             </div>
@@ -1170,7 +1221,9 @@ export default function XRayDepartment() {
         <Dialog open={isEditModalOpen} onOpenChange={() => closeEditModal()}>
           <DialogContent className="max-w-2xl">
             <DialogHeader>
-              <DialogTitle>Edit Pemeriksaan: XR{String(editingXray.id).padStart(3, '0')}</DialogTitle>
+              <DialogTitle>
+                Edit Pemeriksaan: XR{String(editingXray.id).padStart(3, "0")}
+              </DialogTitle>
               <DialogDescription>
                 Perbarui informasi pemeriksaan radiologi
               </DialogDescription>
@@ -1181,7 +1234,10 @@ export default function XRayDepartment() {
                 <Select
                   value={formData.examination_type}
                   onValueChange={(value) =>
-                    setFormData(prev => ({ ...prev, examination_type: value }))
+                    setFormData((prev) => ({
+                      ...prev,
+                      examination_type: value,
+                    }))
                   }
                 >
                   <SelectTrigger>
@@ -1189,7 +1245,9 @@ export default function XRayDepartment() {
                   </SelectTrigger>
                   <SelectContent>
                     <SelectItem value="Rontgen Dada">Rontgen Dada</SelectItem>
-                    <SelectItem value="Rontgen Tulang">Rontgen Tulang</SelectItem>
+                    <SelectItem value="Rontgen Tulang">
+                      Rontgen Tulang
+                    </SelectItem>
                     <SelectItem value="CT Scan">CT Scan</SelectItem>
                     <SelectItem value="MRI">MRI</SelectItem>
                     <SelectItem value="Mammografi">Mammografi</SelectItem>
@@ -1204,7 +1262,10 @@ export default function XRayDepartment() {
                   type="date"
                   value={formData.examination_date}
                   onChange={(e) =>
-                    setFormData(prev => ({ ...prev, examination_date: e.target.value }))
+                    setFormData((prev) => ({
+                      ...prev,
+                      examination_date: e.target.value,
+                    }))
                   }
                 />
               </div>
@@ -1213,7 +1274,7 @@ export default function XRayDepartment() {
                 <Select
                   value={formData.status}
                   onValueChange={(value) =>
-                    setFormData(prev => ({ ...prev, status: value }))
+                    setFormData((prev) => ({ ...prev, status: value }))
                   }
                 >
                   <SelectTrigger>
@@ -1231,7 +1292,7 @@ export default function XRayDepartment() {
                 <Select
                   value={formData.doctor_id}
                   onValueChange={(value) =>
-                    setFormData(prev => ({ ...prev, doctor_id: value }))
+                    setFormData((prev) => ({ ...prev, doctor_id: value }))
                   }
                 >
                   <SelectTrigger>
@@ -1252,7 +1313,7 @@ export default function XRayDepartment() {
                   id="edit-notes"
                   value={formData.notes}
                   onChange={(e) =>
-                    setFormData(prev => ({ ...prev, notes: e.target.value }))
+                    setFormData((prev) => ({ ...prev, notes: e.target.value }))
                   }
                   rows={3}
                 />
@@ -1262,9 +1323,7 @@ export default function XRayDepartment() {
               <Button variant="outline" onClick={closeEditModal}>
                 Batal
               </Button>
-              <Button onClick={handleUpdate}>
-                Simpan Perubahan
-              </Button>
+              <Button onClick={handleUpdate}>Simpan Perubahan</Button>
             </div>
           </DialogContent>
         </Dialog>
@@ -1280,23 +1339,42 @@ export default function XRayDepartment() {
                 Konfirmasi Hapus
               </DialogTitle>
               <DialogDescription>
-                Tindakan ini tidak dapat dibatalkan. Data yang dihapus akan hilang permanen.
+                Tindakan ini tidak dapat dibatalkan. Data yang dihapus akan
+                hilang permanen.
               </DialogDescription>
             </DialogHeader>
             <div className="py-4">
               <div className="space-y-3">
                 <div className="p-4 bg-red-50 border border-red-200 rounded-lg">
-                  <h4 className="font-medium text-red-800 mb-2">Data yang akan dihapus:</h4>
+                  <h4 className="font-medium text-red-800 mb-2">
+                    Data yang akan dihapus:
+                  </h4>
                   <div className="space-y-1 text-sm text-red-700">
-                    <div><span className="font-medium">ID:</span> XR{String(xrayToDelete.id).padStart(3, '0')}</div>
-                    <div><span className="font-medium">Pasien:</span> {xrayToDelete.patients?.name}</div>
-                    <div><span className="font-medium">Jenis:</span> {xrayToDelete.examination_type}</div>
-                    <div><span className="font-medium">Tanggal:</span> {formatDate(xrayToDelete.examination_date)}</div>
-                    <div><span className="font-medium">Gambar:</span> {xrayToDelete.image_urls?.length || 0} file</div>
+                    <div>
+                      <span className="font-medium">ID:</span> XR
+                      {String(xrayToDelete.id).padStart(3, "0")}
+                    </div>
+                    <div>
+                      <span className="font-medium">Pasien:</span>{" "}
+                      {xrayToDelete.patients?.name}
+                    </div>
+                    <div>
+                      <span className="font-medium">Jenis:</span>{" "}
+                      {xrayToDelete.examination_type}
+                    </div>
+                    <div>
+                      <span className="font-medium">Tanggal:</span>{" "}
+                      {formatDate(xrayToDelete.examination_date)}
+                    </div>
+                    <div>
+                      <span className="font-medium">Gambar:</span>{" "}
+                      {xrayToDelete.image_urls?.length || 0} file
+                    </div>
                   </div>
                 </div>
                 <div className="text-sm text-gray-600">
-                  Apakah Anda yakin ingin menghapus data pemeriksaan ini beserta semua gambarnya?
+                  Apakah Anda yakin ingin menghapus data pemeriksaan ini beserta
+                  semua gambarnya?
                 </div>
               </div>
             </div>
@@ -1304,8 +1382,8 @@ export default function XRayDepartment() {
               <Button variant="outline" onClick={closeDeleteModal}>
                 Batal
               </Button>
-              <Button 
-                variant="destructive" 
+              <Button
+                variant="destructive"
                 onClick={handleDelete}
                 className="bg-red-600 hover:bg-red-700"
               >
@@ -1319,7 +1397,10 @@ export default function XRayDepartment() {
 
       {/* Image Viewer Modal */}
       {selectedImage && (
-        <Dialog open={!!selectedImage} onOpenChange={() => setSelectedImage(null)}>
+        <Dialog
+          open={!!selectedImage}
+          onOpenChange={() => setSelectedImage(null)}
+        >
           <DialogContent className="max-w-4xl max-h-[90vh]">
             <DialogHeader>
               <DialogTitle className="flex items-center justify-between">
@@ -1341,16 +1422,20 @@ export default function XRayDepartment() {
               </DialogTitle>
             </DialogHeader>
             <div className="flex justify-center items-center min-h-96 bg-black rounded-lg">
-              <img 
-                src={selectedImage} 
+              <img
+                src={selectedImage}
                 alt="X-ray Image"
                 className="max-w-full max-h-96 object-contain"
                 onError={(e) => {
-                  e.currentTarget.style.display = 'none';
-                  (e.currentTarget.nextSibling as HTMLElement).style.display = 'flex';
+                  e.currentTarget.style.display = "none";
+                  (e.currentTarget.nextSibling as HTMLElement).style.display =
+                    "flex";
                 }}
               />
-              <div style={{ display: 'none' }} className="text-center text-white">
+              <div
+                style={{ display: "none" }}
+                className="text-center text-white"
+              >
                 <FileImage className="w-24 h-24 mx-auto mb-4" />
                 <p className="text-lg">Gagal memuat gambar</p>
               </div>

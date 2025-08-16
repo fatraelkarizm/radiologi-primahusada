@@ -60,7 +60,7 @@ import {
   X,
 } from "lucide-react";
 import { useReactToPrint } from "react-to-print";
-import { PrintLayout } from "@/components/PrintLayout";
+import { PrintCardLayout } from "@/components/PrintCardLayout";
 
 // --- Tipe Data Aplikasi ---
 type Doctor = {
@@ -495,7 +495,11 @@ export default function Patients() {
   return (
     <div className="space-y-6">
       <div style={{ display: 'none' }}>
-        {patientToPrint && <PrintLayout ref={printComponentRef} patient={patientToPrint} doctor={doctors.find(d => d.id === patientToPrint.doctor_id)} />}
+        {patientToPrint && <PrintCardLayout 
+  ref={printComponentRef} 
+  patient={patientToPrint} 
+  doctor={doctors.find(d => d.id === patientToPrint.doctor_id)} 
+/>}
       </div>
 
       <div className="flex items-center justify-between">

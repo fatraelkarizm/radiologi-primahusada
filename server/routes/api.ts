@@ -7,7 +7,7 @@ const router = Router();
 
 // Konfigurasi Multer untuk menyimpan file sementara di memori
 const storage = multer.memoryStorage();
-const upload = multer({ 
+const upload = multer({
     storage: storage,
     limits: {
         fileSize: 5 * 1024 * 1024, // 5MB limit
@@ -34,16 +34,16 @@ async function generateLabTestId(): Promise<string> {
             .select('id')
             .order('created_at', { ascending: false })
             .limit(1);
-            
+
         if (error && error.code !== 'PGRST116') throw error;
-        
+
         let nextNumber = 1;
         if (data && data.length > 0) {
             const lastId = data[0].id;
             const lastNumber = parseInt(lastId.replace('LAB', ''));
             nextNumber = lastNumber + 1;
         }
-        
+
         return `LAB${nextNumber.toString().padStart(3, '0')}`;
     } catch (error) {
         console.error('Error generating lab test ID:', error);
@@ -59,7 +59,7 @@ async function generateLabTestId(): Promise<string> {
 router.post("/patients", authMiddleware, upload.single('patientImage'), async (req, res) => {
     try {
         const { name, age, gender, phone, address, examination, clinic, review, doctor_id, status } = req.body;
-        
+
         // Validation
         if (!name || !age || !gender) {
             return res.status(400).json({ error: "Nama, usia, dan jenis kelamin wajib diisi" });
@@ -70,35 +70,35 @@ router.post("/patients", authMiddleware, upload.single('patientImage'), async (r
         if (req.file) {
             const file = req.file;
             const fileName = `patient_photos/${Date.now()}_${file.originalname}`;
-            
+
             const { error: uploadError } = await supabaseAdmin.storage
                 .from('patient-photos')
-                .upload(fileName, file.buffer, { 
+                .upload(fileName, file.buffer, {
                     contentType: file.mimetype,
-                    upsert: false 
+                    upsert: false
                 });
 
             if (uploadError) {
                 console.error('Storage upload error:', uploadError);
                 throw new Error('Gagal mengupload foto pasien');
             }
-            
+
             const { data: urlData } = supabaseAdmin.storage
                 .from('patient-photos')
                 .getPublicUrl(fileName);
-            
+
             photo_url = urlData.publicUrl;
         }
-        
+
         const { data, error: insertError } = await supabaseAdmin
             .from('patients')
-            .insert([{ 
-                name: name.trim(), 
-                age: parseInt(age), 
-                gender, 
-                phone: phone?.trim() || null, 
-                address: address?.trim() || null, 
-                photo_url, 
+            .insert([{
+                name: name.trim(),
+                age: parseInt(age),
+                gender,
+                phone: phone?.trim() || null,
+                address: address?.trim() || null,
+                photo_url,
                 status: status || "Aktif",
                 examination: examination?.trim() || null,
                 clinic: clinic?.trim() || null,
@@ -112,16 +112,16 @@ router.post("/patients", authMiddleware, upload.single('patientImage'), async (r
             console.error('Database insert error:', insertError);
             throw new Error('Gagal menyimpan data pasien');
         }
-        
-        res.status(201).json({ 
-            message: "Pasien berhasil ditambahkan", 
-            data 
+
+        res.status(201).json({
+            message: "Pasien berhasil ditambahkan",
+            data
         });
 
     } catch (error) {
         console.error('Patient creation error:', error);
-        res.status(500).json({ 
-            error: error instanceof Error ? error.message : "Terjadi kesalahan server" 
+        res.status(500).json({
+            error: error instanceof Error ? error.message : "Terjadi kesalahan server"
         });
     }
 });
@@ -133,13 +133,13 @@ router.get("/patients", authMiddleware, async (req, res) => {
             .from('patients')
             .select('*, doctors(name)')
             .order('created_at', { ascending: false });
-            
+
         if (error) throw error;
         res.json(data || []);
     } catch (error) {
         console.error('Fetch patients error:', error);
-        res.status(500).json({ 
-            error: "Gagal mengambil data pasien" 
+        res.status(500).json({
+            error: "Gagal mengambil data pasien"
         });
     }
 });
@@ -148,7 +148,7 @@ router.get("/patients", authMiddleware, async (req, res) => {
 router.get("/patients/:id", authMiddleware, async (req, res) => {
     try {
         const { id } = req.params;
-        
+
         if (!id || isNaN(parseInt(id))) {
             return res.status(400).json({ error: "ID pasien tidak valid" });
         }
@@ -158,19 +158,19 @@ router.get("/patients/:id", authMiddleware, async (req, res) => {
             .select('*, doctors(name)')
             .eq('id', id)
             .single();
-            
+
         if (error) {
             if (error.code === 'PGRST116') {
                 return res.status(404).json({ error: "Pasien tidak ditemukan" });
             }
             throw error;
         }
-        
+
         res.json(data);
     } catch (error) {
         console.error('Fetch patient error:', error);
-        res.status(500).json({ 
-            error: "Gagal mengambil data pasien" 
+        res.status(500).json({
+            error: "Gagal mengambil data pasien"
         });
     }
 });
@@ -180,7 +180,7 @@ router.put("/patients/:id", authMiddleware, async (req, res) => {
     try {
         const { id } = req.params;
         const { name, age, gender, phone, address, status, examination, clinic, review, doctor_id } = req.body;
-        
+
         if (!id || isNaN(parseInt(id))) {
             return res.status(400).json({ error: "ID pasien tidak valid" });
         }
@@ -191,13 +191,13 @@ router.put("/patients/:id", authMiddleware, async (req, res) => {
 
         const { data, error } = await supabaseAdmin
             .from('patients')
-            .update({ 
-                name: name.trim(), 
-                age: parseInt(age), 
-                gender, 
-                phone: phone?.trim() || null, 
-                address: address?.trim() || null, 
-                status: status || "Aktif", 
+            .update({
+                name: name.trim(),
+                age: parseInt(age),
+                gender,
+                phone: phone?.trim() || null,
+                address: address?.trim() || null,
+                status: status || "Aktif",
                 examination: examination?.trim() || null,
                 clinic: clinic?.trim() || null,
                 review: review?.trim() || null,
@@ -207,22 +207,22 @@ router.put("/patients/:id", authMiddleware, async (req, res) => {
             .eq('id', id)
             .select('*, doctors(name)')
             .single();
-            
+
         if (error) {
             if (error.code === 'PGRST116') {
                 return res.status(404).json({ error: "Pasien tidak ditemukan" });
             }
             throw error;
         }
-        
-        res.json({ 
-            message: `Pasien dengan ID ${id} berhasil diupdate`, 
-            data 
+
+        res.json({
+            message: `Pasien dengan ID ${id} berhasil diupdate`,
+            data
         });
     } catch (error) {
         console.error('Update patient error:', error);
-        res.status(500).json({ 
-            error: "Gagal mengupdate data pasien" 
+        res.status(500).json({
+            error: "Gagal mengupdate data pasien"
         });
     }
 });
@@ -231,7 +231,7 @@ router.put("/patients/:id", authMiddleware, async (req, res) => {
 router.delete("/patients/:id", authMiddleware, async (req, res) => {
     try {
         const { id } = req.params;
-        
+
         if (!id || isNaN(parseInt(id))) {
             return res.status(400).json({ error: "ID pasien tidak valid" });
         }
@@ -256,21 +256,21 @@ router.delete("/patients/:id", authMiddleware, async (req, res) => {
                 console.error("Warning: Failed to delete photo from storage:", storageError);
             }
         }
-        
+
         const { error } = await supabaseAdmin
             .from('patients')
             .delete()
             .eq('id', id);
-            
+
         if (error) throw error;
-        
-        res.json({ 
-            message: `Pasien dengan ID ${id} berhasil dihapus` 
+
+        res.json({
+            message: `Pasien dengan ID ${id} berhasil dihapus`
         });
     } catch (error) {
         console.error('Delete patient error:', error);
-        res.status(500).json({ 
-            error: "Gagal menghapus data pasien" 
+        res.status(500).json({
+            error: "Gagal menghapus data pasien"
         });
     }
 });
@@ -283,40 +283,40 @@ router.delete("/patients/:id", authMiddleware, async (req, res) => {
 router.post("/doctors", authMiddleware, async (req, res) => {
     try {
         const { name, specialization, license_number, phone, email, status, experience } = req.body;
-        
+
         if (!name || !specialization || !license_number) {
             return res.status(400).json({ error: "Nama, spesialisasi, dan nomor lisensi wajib diisi" });
         }
 
         const { data, error } = await supabaseAdmin
             .from('doctors')
-            .insert([{ 
-                name: name.trim(), 
-                specialization: specialization.trim(), 
-                license_number: license_number.trim(), 
-                phone: phone?.trim() || null, 
-                email: email?.trim() || null, 
+            .insert([{
+                name: name.trim(),
+                specialization: specialization.trim(),
+                license_number: license_number.trim(),
+                phone: phone?.trim() || null,
+                email: email?.trim() || null,
                 status: status || "Aktif",
                 experience: parseInt(experience) || 0
             }])
             .select()
             .single();
-            
+
         if (error) {
             if (error.code === '23505') { // Unique constraint violation
                 return res.status(400).json({ error: "Nomor lisensi atau email sudah terdaftar" });
             }
             throw error;
         }
-        
-        res.status(201).json({ 
-            message: "Dokter berhasil ditambahkan", 
-            data 
+
+        res.status(201).json({
+            message: "Dokter berhasil ditambahkan",
+            data
         });
     } catch (error) {
         console.error('Doctor creation error:', error);
-        res.status(500).json({ 
-            error: "Gagal menyimpan data dokter" 
+        res.status(500).json({
+            error: "Gagal menyimpan data dokter"
         });
     }
 });
@@ -328,13 +328,13 @@ router.get("/doctors", authMiddleware, async (req, res) => {
             .from('doctors')
             .select('*')
             .order('created_at', { ascending: false });
-            
+
         if (error) throw error;
         res.json(data || []);
     } catch (error) {
         console.error('Fetch doctors error:', error);
-        res.status(500).json({ 
-            error: "Gagal mengambil data dokter" 
+        res.status(500).json({
+            error: "Gagal mengambil data dokter"
         });
     }
 });
@@ -343,7 +343,7 @@ router.get("/doctors", authMiddleware, async (req, res) => {
 router.get("/doctors/:id", authMiddleware, async (req, res) => {
     try {
         const { id } = req.params;
-        
+
         if (!id || isNaN(parseInt(id))) {
             return res.status(400).json({ error: "ID dokter tidak valid" });
         }
@@ -353,19 +353,19 @@ router.get("/doctors/:id", authMiddleware, async (req, res) => {
             .select('*')
             .eq('id', id)
             .single();
-            
+
         if (error) {
             if (error.code === 'PGRST116') {
                 return res.status(404).json({ error: "Dokter tidak ditemukan" });
             }
             throw error;
         }
-        
+
         res.json(data);
     } catch (error) {
         console.error('Fetch doctor error:', error);
-        res.status(500).json({ 
-            error: "Gagal mengambil data dokter" 
+        res.status(500).json({
+            error: "Gagal mengambil data dokter"
         });
     }
 });
@@ -375,7 +375,7 @@ router.put("/doctors/:id", authMiddleware, async (req, res) => {
     try {
         const { id } = req.params;
         const { name, specialization, license_number, phone, email, status, experience } = req.body;
-        
+
         if (!id || isNaN(parseInt(id))) {
             return res.status(400).json({ error: "ID dokter tidak valid" });
         }
@@ -386,12 +386,12 @@ router.put("/doctors/:id", authMiddleware, async (req, res) => {
 
         const { data, error } = await supabaseAdmin
             .from('doctors')
-            .update({ 
-                name: name.trim(), 
-                specialization: specialization.trim(), 
-                license_number: license_number.trim(), 
-                phone: phone?.trim() || null, 
-                email: email?.trim() || null, 
+            .update({
+                name: name.trim(),
+                specialization: specialization.trim(),
+                license_number: license_number.trim(),
+                phone: phone?.trim() || null,
+                email: email?.trim() || null,
                 status: status || "Aktif",
                 experience: parseInt(experience) || 0,
                 updated_at: new Date().toISOString()
@@ -399,7 +399,7 @@ router.put("/doctors/:id", authMiddleware, async (req, res) => {
             .eq('id', id)
             .select()
             .single();
-            
+
         if (error) {
             if (error.code === 'PGRST116') {
                 return res.status(404).json({ error: "Dokter tidak ditemukan" });
@@ -409,15 +409,15 @@ router.put("/doctors/:id", authMiddleware, async (req, res) => {
             }
             throw error;
         }
-        
-        res.json({ 
-            message: `Dokter dengan ID ${id} berhasil diupdate`, 
-            data 
+
+        res.json({
+            message: `Dokter dengan ID ${id} berhasil diupdate`,
+            data
         });
     } catch (error) {
         console.error('Update doctor error:', error);
-        res.status(500).json({ 
-            error: "Gagal mengupdate data dokter" 
+        res.status(500).json({
+            error: "Gagal mengupdate data dokter"
         });
     }
 });
@@ -426,7 +426,7 @@ router.put("/doctors/:id", authMiddleware, async (req, res) => {
 router.delete("/doctors/:id", authMiddleware, async (req, res) => {
     try {
         const { id } = req.params;
-        
+
         if (!id || isNaN(parseInt(id))) {
             return res.status(400).json({ error: "ID dokter tidak valid" });
         }
@@ -435,16 +435,16 @@ router.delete("/doctors/:id", authMiddleware, async (req, res) => {
             .from('doctors')
             .delete()
             .eq('id', id);
-            
+
         if (error) throw error;
-        
-        res.json({ 
-            message: `Dokter dengan ID ${id} berhasil dihapus` 
+
+        res.json({
+            message: `Dokter dengan ID ${id} berhasil dihapus`
         });
     } catch (error) {
         console.error('Delete doctor error:', error);
-        res.status(500).json({ 
-            error: "Gagal menghapus data dokter" 
+        res.status(500).json({
+            error: "Gagal menghapus data dokter"
         });
     }
 });
@@ -457,7 +457,7 @@ router.delete("/doctors/:id", authMiddleware, async (req, res) => {
 router.post("/lab-tests", authMiddleware, async (req, res) => {
     try {
         const { patientId, category, testType, priority, doctorId, date, notes, results } = req.body;
-        
+
         if (!patientId || !category || !testType) {
             return res.status(400).json({ error: "Patient ID, kategori, dan jenis tes wajib diisi" });
         }
@@ -502,15 +502,15 @@ router.post("/lab-tests", authMiddleware, async (req, res) => {
             console.error('Lab test creation error:', error);
             throw new Error('Gagal menyimpan data tes laboratorium');
         }
-        
-        res.status(201).json({ 
-            message: "Tes laboratorium berhasil ditambahkan", 
-            data 
+
+        res.status(201).json({
+            message: "Tes laboratorium berhasil ditambahkan",
+            data
         });
     } catch (error) {
         console.error('Lab test creation error:', error);
-        res.status(500).json({ 
-            error: error instanceof Error ? error.message : "Gagal menyimpan data tes laboratorium" 
+        res.status(500).json({
+            error: error instanceof Error ? error.message : "Gagal menyimpan data tes laboratorium"
         });
     }
 });
@@ -522,13 +522,13 @@ router.get("/lab-tests", authMiddleware, async (req, res) => {
             .from('lab_tests')
             .select('*, patients(name), doctors(name)')
             .order('created_at', { ascending: false });
-            
+
         if (error) throw error;
         res.json(data || []);
     } catch (error) {
         console.error('Fetch lab tests error:', error);
-        res.status(500).json({ 
-            error: "Gagal mengambil data tes laboratorium" 
+        res.status(500).json({
+            error: "Gagal mengambil data tes laboratorium"
         });
     }
 });
@@ -537,7 +537,7 @@ router.get("/lab-tests", authMiddleware, async (req, res) => {
 router.get("/lab-tests/:id", authMiddleware, async (req, res) => {
     try {
         const { id } = req.params;
-        
+
         if (!id) {
             return res.status(400).json({ error: "ID tes laboratorium tidak valid" });
         }
@@ -547,19 +547,19 @@ router.get("/lab-tests/:id", authMiddleware, async (req, res) => {
             .select('*, patients(name), doctors(name)')
             .eq('id', id)
             .single();
-            
+
         if (error) {
             if (error.code === 'PGRST116') {
                 return res.status(404).json({ error: "Tes laboratorium tidak ditemukan" });
             }
             throw error;
         }
-        
+
         res.json(data);
     } catch (error) {
         console.error('Fetch lab test error:', error);
-        res.status(500).json({ 
-            error: "Gagal mengambil data tes laboratorium" 
+        res.status(500).json({
+            error: "Gagal mengambil data tes laboratorium"
         });
     }
 });
@@ -569,14 +569,14 @@ router.put("/lab-tests/:id", authMiddleware, async (req, res) => {
     try {
         const { id } = req.params;
         const { status, results, notes } = req.body;
-        
+
         if (!id) {
             return res.status(400).json({ error: "ID tes laboratorium tidak valid" });
         }
 
         const { data, error } = await supabaseAdmin
             .from('lab_tests')
-            .update({ 
+            .update({
                 status: status || "Menunggu Sample",
                 results: results || {},
                 notes: notes?.trim() || null,
@@ -585,22 +585,22 @@ router.put("/lab-tests/:id", authMiddleware, async (req, res) => {
             .eq('id', id)
             .select('*, patients(name), doctors(name)')
             .single();
-            
+
         if (error) {
             if (error.code === 'PGRST116') {
                 return res.status(404).json({ error: "Tes laboratorium tidak ditemukan" });
             }
             throw error;
         }
-        
-        res.json({ 
-            message: `Tes laboratorium dengan ID ${id} berhasil diupdate`, 
-            data 
+
+        res.json({
+            message: `Tes laboratorium dengan ID ${id} berhasil diupdate`,
+            data
         });
     } catch (error) {
         console.error('Update lab test error:', error);
-        res.status(500).json({ 
-            error: "Gagal mengupdate data tes laboratorium" 
+        res.status(500).json({
+            error: "Gagal mengupdate data tes laboratorium"
         });
     }
 });
@@ -609,7 +609,7 @@ router.put("/lab-tests/:id", authMiddleware, async (req, res) => {
 router.delete("/lab-tests/:id", authMiddleware, async (req, res) => {
     try {
         const { id } = req.params;
-        
+
         if (!id) {
             return res.status(400).json({ error: "ID tes laboratorium tidak valid" });
         }
@@ -618,16 +618,16 @@ router.delete("/lab-tests/:id", authMiddleware, async (req, res) => {
             .from('lab_tests')
             .delete()
             .eq('id', id);
-            
+
         if (error) throw error;
-        
-        res.json({ 
-            message: `Tes laboratorium dengan ID ${id} berhasil dihapus` 
+
+        res.json({
+            message: `Tes laboratorium dengan ID ${id} berhasil dihapus`
         });
     } catch (error) {
         console.error('Delete lab test error:', error);
-        res.status(500).json({ 
-            error: "Gagal menghapus data tes laboratorium" 
+        res.status(500).json({
+            error: "Gagal menghapus data tes laboratorium"
         });
     }
 });
@@ -640,15 +640,35 @@ router.get("/xray", authMiddleware, async (req, res) => {
     try {
         const { data, error } = await supabaseAdmin
             .from('xray_examinations')
-            .select('*, patients(name), doctors(name)')
+            .select(`
+                *, 
+                patients(
+                    id, 
+                    name, 
+                    age, 
+                    gender, 
+                    phone, 
+                    address, 
+                    examination, 
+                    clinic, 
+                    review, 
+                    status, 
+                    photo_url
+                ), 
+                doctors(
+                    id, 
+                    name, 
+                    specialization
+                )
+            `)
             .order('created_at', { ascending: false });
-            
+
         if (error) throw error;
         res.json(data || []);
     } catch (error) {
         console.error('Fetch X-ray examinations error:', error);
-        res.status(500).json({ 
-            error: "Gagal mengambil data pemeriksaan rontgen" 
+        res.status(500).json({
+            error: "Gagal mengambil data pemeriksaan rontgen"
         });
     }
 });
@@ -657,7 +677,7 @@ router.post("/xray", authMiddleware, upload.array('xrayImages', 10), async (req,
     try {
         const { patient_id, doctor_id, examination_type, examination_date, status, notes } = req.body;
         const files = req.files as Express.Multer.File[];
-        
+
         if (!patient_id || !examination_type) {
             return res.status(400).json({ error: "Patient ID dan jenis pemeriksaan wajib diisi" });
         }
@@ -670,17 +690,17 @@ router.post("/xray", authMiddleware, upload.array('xrayImages', 10), async (req,
                     const fileName = `xray_images/${Date.now()}_${file.originalname}`;
                     const { error: uploadError } = await supabaseAdmin.storage
                         .from('patient_photos')
-                        .upload(fileName, file.buffer, { 
+                        .upload(fileName, file.buffer, {
                             contentType: file.mimetype,
-                            upsert: false 
+                            upsert: false
                         });
-                        
+
                     if (uploadError) throw uploadError;
-                    
+
                     const { data: urlData } = supabaseAdmin.storage
                         .from('patient_photos')
                         .getPublicUrl(fileName);
-                        
+
                     image_urls.push(urlData.publicUrl);
                 } catch (uploadError) {
                     console.error('X-ray image upload error:', uploadError);
@@ -692,30 +712,101 @@ router.post("/xray", authMiddleware, upload.array('xrayImages', 10), async (req,
         const { data, error } = await supabaseAdmin
             .from('xray_examinations')
             .insert([{
-                patient_id: parseInt(patient_id), 
-                doctor_id: doctor_id ? parseInt(doctor_id) : null, 
-                examination_type: examination_type.trim(), 
-                examination_date: examination_date || null, 
-                status: status || "Menunggu", 
-                notes: notes?.trim() || null, 
+                patient_id: parseInt(patient_id),
+                doctor_id: doctor_id ? parseInt(doctor_id) : null,
+                examination_type: examination_type.trim(),
+                examination_date: examination_date || null,
+                status: status || "Menunggu",
+                notes: notes?.trim() || null,
                 image_urls
             }])
-            .select('*, patients(name), doctors(name)')
+            .select(`
+                *, 
+                patients(
+                    id, 
+                    name, 
+                    age, 
+                    gender, 
+                    phone, 
+                    address, 
+                    examination, 
+                    clinic, 
+                    review, 
+                    status, 
+                    photo_url
+                ), 
+                doctors(
+                    id, 
+                    name, 
+                    specialization
+                )
+            `)
             .single();
 
         if (error) {
             console.error('X-ray examination creation error:', error);
             throw new Error('Gagal menyimpan data pemeriksaan rontgen');
         }
-        
-        res.status(201).json({ 
-            message: "Pemeriksaan rontgen berhasil ditambahkan", 
-            data 
+
+        res.status(201).json({
+            message: "Pemeriksaan rontgen berhasil ditambahkan",
+            data
         });
     } catch (error) {
         console.error('X-ray examination creation error:', error);
-        res.status(500).json({ 
-            error: error instanceof Error ? error.message : "Gagal menyimpan data pemeriksaan rontgen" 
+        res.status(500).json({
+            error: error instanceof Error ? error.message : "Gagal menyimpan data pemeriksaan rontgen"
+        });
+    }
+});
+
+router.delete("/xray/:id", authMiddleware, async (req, res) => {
+    try {
+        const { id } = req.params;
+
+        // 1. Ambil data untuk mendapatkan daftar URL gambar
+        const { data: examination, error: fetchError } = await supabaseAdmin
+            .from('xray_examinations')
+            .select('image_urls')
+            .eq('id', id)
+            .single();
+
+        if (fetchError || !examination) {
+            return res.status(404).json({ error: "Data pemeriksaan tidak ditemukan" });
+        }
+
+        // 2. Hapus file dari Storage jika ada
+        if (examination.image_urls && examination.image_urls.length > 0) {
+            const filePaths = examination.image_urls.map(url => {
+                return url.substring(url.lastIndexOf('patient_photos/') + 'patient_photos/'.length);
+            });
+
+            const { error: storageError } = await supabaseAdmin
+                .storage
+                .from('patient_photos')
+                .remove(filePaths);
+
+            if (storageError) {
+                console.error('Gagal menghapus file di storage:', storageError);
+            }
+        }
+
+        const { data, error } = await supabaseAdmin
+            .from('xray_examinations')
+            .delete()
+            .eq('id', id)
+            .select();
+
+        if (error) throw error;
+
+        res.status(200).json({
+            message: "Pemeriksaan rontgen berhasil dihapus (termasuk file)",
+            data
+        });
+    } catch (error) {
+        console.error('X-ray examination deletion error:', error);
+        res.status(500).json({
+            error: error instanceof Error ? error.message : "Gagal menghapus data pemeriksaan rontgen"
         });
     }
 });
