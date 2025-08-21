@@ -109,7 +109,7 @@ export default function DashboardLayout() {
             </div>
             <div>
               <h1 className="text-lg font-semibold text-foreground">
-                RadioCare
+                Prima Husada 
               </h1>
               <p className="text-xs text-muted-foreground">Sistem Radiologi</p>
             </div>

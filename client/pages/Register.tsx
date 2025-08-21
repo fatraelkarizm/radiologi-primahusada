@@ -48,7 +48,7 @@ export default function RegisterPage() {
             </div>
           <CardTitle className="text-2xl">Buat Akun Baru</CardTitle>
           <CardDescription>
-            Daftarkan diri Anda untuk mengakses sistem RadioCare.
+            Daftarkan diri Anda untuk mengakses sistem Prima Husada.
           </CardDescription>
         </CardHeader>
         <CardContent>

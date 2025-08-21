@@ -181,6 +181,8 @@ router.put("/patients/:id", authMiddleware, async (req, res) => {
         const { id } = req.params;
         const { name, age, gender, phone, address, status, examination, clinic, review, doctor_id } = req.body;
 
+        console.log('Update patient request:', { id, body: req.body }); // Add this line
+
         if (!id || isNaN(parseInt(id))) {
             return res.status(400).json({ error: "ID pasien tidak valid" });
         }
@@ -189,26 +191,31 @@ router.put("/patients/:id", authMiddleware, async (req, res) => {
             return res.status(400).json({ error: "Nama, usia, dan jenis kelamin wajib diisi" });
         }
 
+        const updateData = {
+            name: name.trim(),
+            age: parseInt(age),
+            gender,
+            phone: phone?.trim() || null,
+            address: address?.trim() || null,
+            status: status || "Aktif",
+            examination: examination?.trim() || null,
+            clinic: clinic?.trim() || null,
+            review: review?.trim() || null,
+            doctor_id: doctor_id ? parseInt(doctor_id) : null,
+            updated_at: new Date().toISOString()
+        };
+
+        console.log('Data to update:', updateData); // Add this line
+
         const { data, error } = await supabaseAdmin
             .from('patients')
-            .update({
-                name: name.trim(),
-                age: parseInt(age),
-                gender,
-                phone: phone?.trim() || null,
-                address: address?.trim() || null,
-                status: status || "Aktif",
-                examination: examination?.trim() || null,
-                clinic: clinic?.trim() || null,
-                review: review?.trim() || null,
-                doctor_id: doctor_id ? parseInt(doctor_id) : null,
-                updated_at: new Date().toISOString()
-            })
+            .update(updateData)
             .eq('id', id)
             .select('*, doctors(name)')
             .single();
 
         if (error) {
+            console.error('Supabase update error:', error); // Add this line
             if (error.code === 'PGRST116') {
                 return res.status(404).json({ error: "Pasien tidak ditemukan" });
             }
@@ -220,7 +227,8 @@ router.put("/patients/:id", authMiddleware, async (req, res) => {
             data
         });
     } catch (error) {
-        console.error('Update patient error:', error);
+        console.error('Update patient error details:', error); // Enhance this line
+        
         res.status(500).json({
             error: "Gagal mengupdate data pasien"
         });
@@ -809,6 +817,52 @@ router.delete("/xray/:id", authMiddleware, async (req, res) => {
         console.error('X-ray examination deletion error:', error);
         res.status(500).json({
             error: error instanceof Error ? error.message : "Gagal menghapus data pemeriksaan rontgen"
+        });
+    }
+});
+
+router.put("/xray/:id", authMiddleware, async (req, res) => {
+    try {
+        const { id } = req.params;
+        const { examination_type, examination_date, status, notes, doctor_id } = req.body;
+
+        if (!id || isNaN(parseInt(id))) {
+            return res.status(400).json({ error: "ID pemeriksaan tidak valid" });
+        }
+
+        const { data, error } = await supabaseAdmin
+            .from('xray_examinations')
+            .update({
+                examination_type: examination_type?.trim(),
+                examination_date: examination_date || null,
+                status: status || "Menunggu",
+                notes: notes?.trim() || null,
+                doctor_id: doctor_id ? parseInt(doctor_id) : null,
+                updated_at: new Date().toISOString()
+            })
+            .eq('id', id)
+            .select(`
+                *, 
+                patients(*), 
+                doctors(*)
+            `)
+            .single();
+
+        if (error) {
+            if (error.code === 'PGRST116') {
+                return res.status(404).json({ error: "Pemeriksaan tidak ditemukan" });
+            }
+            throw error;
+        }
+
+        res.json({
+            message: `Pemeriksaan rontgen dengan ID ${id} berhasil diupdate`,
+            data
+        });
+    } catch (error) {
+        console.error('Update X-ray examination error:', error);
+        res.status(500).json({
+            error: "Gagal mengupdate data pemeriksaan rontgen"
         });
     }
 });

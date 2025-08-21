@@ -317,6 +317,7 @@ export default function Patients() {
             age: parseInt(formData.age) || 0,
             doctor_id: formData.doctor_id ? parseInt(formData.doctor_id) : null,
           })
+          
       });
       
       if (response.status === 401) {
@@ -324,6 +325,11 @@ export default function Patients() {
         window.location.href = '/login';
         return;
       }
+      if (!response.ok) {
+  const errorText = await response.text();
+  console.error("Server error:", errorText);
+  throw new Error(errorText);
+}
       
       if (!response.ok) throw new Error(await response.text());
       alert("Data pasien berhasil diupdate.");
@@ -332,6 +338,13 @@ export default function Patients() {
     } catch (error) {
       console.error("Error:", error);
       alert((error as Error).message);
+      console.log("Data yang akan dikirim:", {
+  ...formData,
+  age: parseInt(formData.age) || 0,
+  doctor_id: formData.doctor_id ? parseInt(formData.doctor_id) : null,
+});
+
+
     }
   };
   
@@ -783,6 +796,8 @@ export default function Patients() {
             </DialogContent>
         </Dialog>
       )}
+
+      
     </div>
   );
 }
