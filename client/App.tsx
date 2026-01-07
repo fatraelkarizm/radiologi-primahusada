@@ -18,6 +18,7 @@ import XRayDepartment from "./pages/XRayDepartment";
 import LabDepartment from "./pages/LabDepartment";
 import NotFound from "./pages/NotFound";
 import Settings from "./pages/Settings"; 
+import Radiologs from "./pages/Radiolog";
 
 const queryClient = new QueryClient();
 
@@ -64,6 +65,7 @@ const App = () => (
               <Route index element={<Dashboard />} />
               <Route path="patients" element={<Patients />} />
               <Route path="doctors" element={<Doctors />} />
+              <Route path="radiolog" element={<Radiologs />} />
               <Route path="xray" element={<XRayDepartment />} />
               <Route path="lab" element={<LabDepartment />} />
               <Route path="settings" element={<Settings />} />

@@ -50,6 +50,12 @@ const navigation = [
     current: false,
   },
   {
+    name: "Radiolog",
+    href: "/radiolog",
+    icon: UserCheck,
+    current: false,
+  },
+  {
     name: "Bagian Rontgen",
     href: "/xray",
     icon: Camera,
@@ -61,6 +67,7 @@ const navigation = [
     icon: FlaskConical,
     current: false,
   },
+  
 ];
 
 export default function DashboardLayout() {

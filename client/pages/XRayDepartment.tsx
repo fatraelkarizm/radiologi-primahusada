@@ -86,6 +86,8 @@ type XrayExamination = {
   updated_at: string;
   patients?: Patient;
   doctors?: { name: string };
+  radiolog_id?: number;
+  radiologs?: { name: string }; // <-- TAMBAHKAN INI
 };
 
 type Patient = {
@@ -103,6 +105,10 @@ type Doctor = {
   specialization?: string;
 };
 
+type Radiolog = {
+  id: number;
+  name: string;
+};
 export default function XRayDepartment() {
   // --- Authentication State ---
   const [isAuthenticated, setIsAuthenticated] = useState(false);
@@ -112,6 +118,7 @@ export default function XRayDepartment() {
   const [xrayData, setXrayData] = useState<XrayExamination[]>([]);
   const [patients, setPatients] = useState<Patient[]>([]);
   const [doctors, setDoctors] = useState<Doctor[]>([]);
+  const [radiologs, setRadiologs] = useState<Radiolog[]>([]);
   const [isLoading, setIsLoading] = useState(false);
 
   // Filter states
@@ -147,6 +154,7 @@ export default function XRayDepartment() {
   const [formData, setFormData] = useState({
     patient_id: "",
     doctor_id: "",
+    radiolog_id: "2", // <-- TAMBAHKAN INI DENGAN DEFAULT VALUE
     examination_type: "",
     examination_date: "",
     status: "Menunggu",
@@ -308,12 +316,27 @@ export default function XRayDepartment() {
     }
   };
 
+  const fetchRadiologs = async () => {
+    try {
+      const headers = await getAuthHeader();
+      const response = await fetch("/api/radiologs", { headers });
+
+      if (response.ok) {
+        const data = await response.json();
+        setRadiologs(data);
+      }
+    } catch (error) {
+      console.error("Fetch radiologs error:", error);
+    }
+  };
+
   // Load data when authenticated
   useEffect(() => {
     if (isAuthenticated) {
       fetchXrayExaminations();
       fetchPatients();
       fetchDoctors();
+      fetchRadiologs();
     }
   }, [isAuthenticated]);
 
@@ -353,6 +376,7 @@ export default function XRayDepartment() {
       Object.entries(formData).forEach(([key, value]) => {
         submissionData.append(key, value);
       });
+      
 
       // Add image files
       uploadFiles.forEach((file, index) => {
@@ -400,6 +424,7 @@ export default function XRayDepartment() {
           status: formData.status,
           notes: formData.notes,
           doctor_id: formData.doctor_id ? parseInt(formData.doctor_id) : null,
+          radiolog_id: formData.radiolog_id ? parseInt(formData.radiolog_id) : null,
         }),
       });
 
@@ -456,6 +481,7 @@ export default function XRayDepartment() {
     setFormData({
       patient_id: "",
       doctor_id: "",
+      radiolog_id: "2", // <-- TAMBAHKAN INI DENGAN DEFAULT VALUE
       examination_type: "",
       examination_date: "",
       status: "Menunggu",
@@ -470,6 +496,7 @@ export default function XRayDepartment() {
     setFormData({
       patient_id: "",
       doctor_id: "",
+      radiolog_id: "2", // <-- TAMBAHKAN INI DENGAN DEFAULT VALUE
       examination_type: "",
       examination_date: "",
       status: "Menunggu",
@@ -483,6 +510,7 @@ export default function XRayDepartment() {
     setFormData({
       patient_id: String(xray.patient_id),
       doctor_id: xray.doctor_id ? String(xray.doctor_id) : "",
+      radiolog_id: xray.radiolog_id ? String(xray.radiolog_id) : "2",
       examination_type: xray.examination_type,
       examination_date: xray.examination_date,
       status: xray.status,
@@ -762,8 +790,10 @@ export default function XRayDepartment() {
                         </SelectContent>
                       </Select>
                     </div>
+
+                    {/* Dokter Pengirim bagian Tambah Pemeriksaan */}
                     <div className="space-y-2">
-                      <Label htmlFor="doctor-select">Dokter</Label>
+                      <Label htmlFor="doctor-select">Dokter Pengirim</Label>
                       <Select
                         value={formData.doctor_id}
                         onValueChange={(value) =>
@@ -785,6 +815,36 @@ export default function XRayDepartment() {
                         </SelectContent>
                       </Select>
                     </div>
+
+                    {/* Radiolog bagian Tambah Pemeriksaan */}
+
+                    <div className="space-y-2">
+                      <Label htmlFor="radiologist-select">Radiolog</Label>
+                      <Select
+                        value={formData.radiolog_id} // <-- Gunakan state radiolog_id
+                        onValueChange={(value) =>
+                          setFormData((prev) => ({
+                            ...prev,
+                            radiolog_id: value,
+                          }))
+                        }
+                      >
+                        <SelectTrigger>
+                          <SelectValue placeholder="Pilih Radiolog" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {radiologs.map((radiolog) => (
+                            <SelectItem
+                              key={radiolog.id}
+                              value={String(radiolog.id)}
+                            >
+                              {radiolog.name}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    </div>
+
                     <div className="space-y-2">
                       <Label htmlFor="exam-date">Tanggal Pemeriksaan</Label>
                       <Input
@@ -1007,7 +1067,7 @@ export default function XRayDepartment() {
                 <TableHead>Pasien</TableHead>
                 <TableHead>Jenis</TableHead>
                 <TableHead>Tanggal</TableHead>
-                <TableHead>Dokter</TableHead>
+                <TableHead>Dokter Pengirim</TableHead>
                 <TableHead>Gambar</TableHead>
                 <TableHead>Status</TableHead>
                 <TableHead>Aksi</TableHead>
@@ -1287,8 +1347,10 @@ export default function XRayDepartment() {
                   </SelectContent>
                 </Select>
               </div>
+
+              {/* Dokter Pengirim */}
               <div className="space-y-2">
-                <Label htmlFor="edit-doctor">Dokter</Label>
+                <Label htmlFor="edit-doctor">Dokter Pengirim</Label>
                 <Select
                   value={formData.doctor_id}
                   onValueChange={(value) =>
@@ -1307,6 +1369,33 @@ export default function XRayDepartment() {
                   </SelectContent>
                 </Select>
               </div>
+              <div className="space-y-2">
+                      <Label htmlFor="radiologist-select">Radiolog</Label>
+                      <Select
+                        value={formData.radiolog_id} // <-- Gunakan state radiolog_id
+                        onValueChange={(value) =>
+                          setFormData((prev) => ({
+                            ...prev,
+                            radiolog_id: value,
+                          }))
+                        }
+                      >
+                        <SelectTrigger>
+                          <SelectValue placeholder="Pilih Radiolog" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {radiologs.map((radiolog) => (
+                            <SelectItem
+                              key={radiolog.id}
+                              value={String(radiolog.id)}
+                            >
+                              {radiolog.name}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    </div>
+
               <div className="col-span-2 space-y-2">
                 <Label htmlFor="edit-notes">Catatan</Label>
                 <Textarea

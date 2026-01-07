@@ -867,4 +867,139 @@ router.put("/xray/:id", authMiddleware, async (req, res) => {
     }
 });
 
+// =================================================================
+// --- API untuk Radiologs (CRUD Lengkap & Dilindungi) ---
+// =================================================================
+
+// CREATE: Menambahkan radiolog baru
+router.post("/radiologs", authMiddleware, async (req, res) => {
+    try {
+        // Ambil data dari body request sesuai skema tabel radiolog
+        const { name, age, gender, phone } = req.body;
+
+        // Validasi input
+        if (!name || !age || !gender) {
+            return res.status(400).json({ error: "Nama, usia, dan jenis kelamin wajib diisi" });
+        }
+
+        // Insert data ke tabel 'radiolog'
+        const { data, error } = await supabaseAdmin
+            .from('radiolog')
+            .insert([{
+                name: name.trim(),
+                age: parseInt(age),
+                gender: gender,
+                phone: phone?.trim() || null,
+            }])
+            .select()
+            .single();
+
+        if (error) {
+            // Tangani error, misalnya jika ada duplikasi atau kesalahan lain
+            console.error('Radiolog creation error:', error);
+            throw error;
+        }
+
+        res.status(201).json({
+            message: "Radiolog berhasil ditambahkan",
+            data
+        });
+    } catch (error) {
+        console.error('Error creating radiolog:', error);
+        res.status(500).json({
+            error: "Gagal menyimpan data radiolog"
+        });
+    }
+});
+
+// READ: Mengambil semua data radiolog
+router.get("/radiologs", authMiddleware, async (req, res) => {
+    try {
+        const { data, error } = await supabaseAdmin
+            .from('radiolog')
+            .select('*')
+            .order('id', { ascending: true });
+
+        if (error) throw error;
+        res.json(data || []);
+    } catch (error) {
+        console.error('Fetch radiologs error:', error);
+        res.status(500).json({
+            error: "Gagal mengambil data radiolog"
+        });
+    }
+});
+
+// UPDATE: Memperbarui data radiolog berdasarkan ID
+router.put("/radiologs/:id", authMiddleware, async (req, res) => {
+    try {
+        const { id } = req.params;
+        const { name, age, gender, phone } = req.body;
+
+        if (!id || isNaN(parseInt(id))) {
+            return res.status(400).json({ error: "ID radiolog tidak valid" });
+        }
+
+        if (!name || !age || !gender) {
+            return res.status(400).json({ error: "Nama, usia, dan jenis kelamin wajib diisi" });
+        }
+
+        const { data, error } = await supabaseAdmin
+            .from('radiolog')
+            .update({
+                name: name.trim(),
+                age: parseInt(age),
+                gender: gender,
+                phone: phone?.trim() || null,
+            })
+            .eq('id', id)
+            .select()
+            .single();
+
+        if (error) {
+            if (error.code === 'PGRST116') {
+                return res.status(404).json({ error: "Radiolog tidak ditemukan" });
+            }
+            throw error;
+        }
+
+        res.json({
+            message: `Radiolog dengan ID ${id} berhasil diupdate`,
+            data
+        });
+    } catch (error) {
+        console.error('Update radiolog error:', error);
+        res.status(500).json({
+            error: "Gagal mengupdate data radiolog"
+        });
+    }
+});
+
+// DELETE: Menghapus data radiolog berdasarkan ID
+router.delete("/radiologs/:id", authMiddleware, async (req, res) => {
+    try {
+        const { id } = req.params;
+
+        if (!id || isNaN(parseInt(id))) {
+            return res.status(400).json({ error: "ID radiolog tidak valid" });
+        }
+
+        const { error } = await supabaseAdmin
+            .from('radiolog')
+            .delete()
+            .eq('id', id);
+
+        if (error) throw error;
+
+        res.json({
+            message: `Radiolog dengan ID ${id} berhasil dihapus`
+        });
+    } catch (error) {
+        console.error('Delete radiolog error:', error);
+        res.status(500).json({
+            error: "Gagal menghapus data radiolog"
+        });
+    }
+});
+
 export default router;

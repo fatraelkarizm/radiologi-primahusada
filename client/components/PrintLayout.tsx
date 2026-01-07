@@ -13,7 +13,7 @@ type XrayExamination = {
   created_at: string;
   updated_at: string;
   gender?: string;
-  
+
   // Sesuaikan dengan struktur yang sudah ada
   patients?: {
     name: string;
@@ -75,7 +75,7 @@ const generateExaminationNumber = (xrayData: XrayExamination) => {
     const year = date.getFullYear();
     const month = String(date.getMonth() + 1).padStart(2, "0");
     const day = String(date.getDate()).padStart(2, "0");
-    
+
     const hours = String(date.getHours()).padStart(2, "0");
     const minutes = String(date.getMinutes()).padStart(2, "0");
     const seconds = String(date.getSeconds()).padStart(2, "0");
@@ -112,49 +112,35 @@ export const PrintLayout = React.forwardRef<HTMLDivElement, PrintLayoutProps>(
       return (patientData as Patient)?.review || "Tidak ada kesan.";
     };
 
-    // const getPatientGender = () => {
-    //   // Cek dari xrayData dulu (field gender di table xray_examinations)
-    //   if (xrayData?.gender) {
-    //     return xrayData.gender;
-    //   }
-
-    //   // Fallback ke patients data
-    //   if (patientData?.gender) {
-    //     return patientData.gender;
-    //   }
-
-    //   return "N/A";
-    // };
-
     return (
       <div ref={ref}>
         <style type="text/css" media="print">
           {`
-            @page { size: A4; margin: 0; }
+            @page { size: A5; margin: 0; }
             body, html { margin: 0; padding: 0; }
           `}
         </style>
 
-        <div className="w-[210mm] min-h-[297mm] mx-auto p-8 bg-white text-black font-sans border border-gray-400">
+        <div className="w-[148mm] min-h-[210mm] mx-auto p-8 bg-white text-black font-sans border border-gray-400">
           {/* Header - Hanya Logo dan Nama Klinik */}
           <header className="pb-4 border-b-2 border-black">
             <div className="flex items-center gap-4">
-              <div className="w-20 h-20 flex items-center justify-center border-2 border-black rounded-full">
-                <span className="text-3xl font-bold">PH</span>
-              </div>
-              <div>
-                <h1 className="text-xl font-bold">KLINIK ROENTGEN DAN USG</h1>
-                <h2 className="text-2xl font-bold">PRIMA HUSADA</h2>
-                <p className="text-sm">Jl Siliwangi Parung Kuda</p>
-                <p className="text-sm">Telp/Hp 0857-1932-5557</p>
+              <img src="/uploads/Logo PH.jpg" alt="" className="w-20 h-20" />
+
+              <div className="flex justify-center flex-col mx-auto w-auto text-center ">
+                <h1 className="text-lg font-bold">KLINIK ROENTGEN DAN USG</h1>
+                <h2 className="text-3xl font-bold">PRIMA HUSADA</h2>
+                <p className="text-base">
+                  Jl Siliwangi No 28 A Parung Kuda Telp. 0857-1932-5557
+                </p>
               </div>
             </div>
           </header>
 
           {/* Kepada Yang Terhormat - Dipindah ke bawah garis */}
-          <div className="mt-4 mb-6 flex justify-end">
+          <div className="mt-4 mb-6 flex justify-end border-2 ">
             <div className="text-sm">
-              <p>Kepada Yang Terhormat</p>
+              <p className="mb-2">Kepada Yang Terhormat</p>
               <p>TS: {doctorData?.name || "Dr. Sari Indah"}</p>
               <br />
               <p className="font-bold">Di Tempat</p>
@@ -162,44 +148,74 @@ export const PrintLayout = React.forwardRef<HTMLDivElement, PrintLayoutProps>(
           </div>
 
           {/* Patient Information */}
-          <section className="mt-6 grid grid-cols-2 gap-x-8 gap-y-2 text-sm">
-            <div>
-              <span className="w-28 inline-block">Nama Pasien</span>:{" "}
-              {patientData?.name || "N/A"}
-            </div>
-            <div>
-              <span className="w-20 inline-block">Umur</span>:{" "}
-              {patientData?.age || "N/A"} Tahun
-            </div>
-            <div>
-              <span className="w-28 inline-block">Jenis Kelamin</span>:{" "}
-              {patientData?.gender || "N/A"}
-            </div>
-            <div>
-              <span className="w-20 inline-block">Alamat</span>:{" "}
-              {patientData?.address || "N/A"}
-            </div>
-            <div>
-              <span className="w-28 inline-block">Tanggal</span>:{" "}
-              {xrayData
-                ? formatDate(xrayData.examination_date)
-                : formatDate(new Date().toISOString())}
-            </div>
-            <div>
-              <span className="w-20 inline-block">No.</span>:{" "}
-              {xrayData
-                ? generateExaminationNumber(xrayData)
-                : `PH-manual-${patientData?.id}`}
-            </div>
-            <div>
-              <span className="w-28 inline-block">Pemeriksaan</span>:{" "}
-              {getPatientExamination()}
-            </div>
-            <div>
-              <span className="w-20 inline-block">Dokter</span>:{" "}
-              {doctorData?.name || "N/A"}
-            </div>
-          </section>
+          <div className="flex flex-row justify-between mt-6 ">
+            <table className="w-1/2 border border-gray-200 border-r-0 table-layout-fixed text-sm">
+              <tbody className="text-sm">
+                <tr className="text-sm">
+                  <th className="border border-gray-200 p-2 w-1/2 text-sm">
+                    Nama Pasien
+                  </th>
+                  <td className="border border-gray-200 p-2 w-1/2">
+                    {patientData?.name || "N/A"}
+                  </td>
+                </tr>
+                <tr className="text-sm">
+                  <th className="border border-gray-200 p-2 w-1/2">Umur</th>
+                  <td className="border border-gray-200 p-2 w-1/2">
+                    {patientData?.age || "N/A"} Tahun
+                  </td>
+                </tr>
+                <tr className="text-sm">
+                  <th className="border border-gray-200 p-2 w-1/2">
+                    Jenis Kelamin
+                  </th>
+                  <td className="border border-gray-200 p-2 w-1/2">
+                    {patientData?.gender || "N/A"}
+                  </td>
+                </tr>
+                <tr className="text-sm">
+                  <th className="border border-gray-200 p-2 w-1/2">Alamat</th>
+                  <td className="border border-gray-200 p-2 w-1/2">
+                    {patientData?.address || "N/A"}
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+            <table className="w-1/2 border border-gray-200 border-l-0 table-layout-fixed">
+              <tbody>
+                <tr>
+                  <th className="border border-gray-200 p-2 w-1/2 text-sm">Tanggal</th>
+                  <td className="border border-gray-200 p-2 w-1/2">
+                    {xrayData
+                      ? formatDate(xrayData.examination_date)
+                      : formatDate(new Date().toISOString())}
+                  </td>
+                </tr>
+                <tr>
+                  <th className="border border-gray-200 p-2 w-1/2 text-sm">No.</th>
+                  <td className="border border-gray-200 p-2 w-1/2 text-[12px]">
+                    {xrayData
+                      ? generateExaminationNumber(xrayData)
+                      : `PH-manual-${patientData?.id}`}
+                  </td>
+                </tr>
+                <tr>
+                  <th className="border border-gray-200 p-2 w-1/2">
+                    Pemeriksaan
+                  </th>
+                  <td className="border border-gray-200 p-2 w-1/2">
+                    {getPatientExamination()}
+                  </td>
+                </tr>
+                <tr>
+                  <th className="border border-gray-200 p-2 w-1/2">Dokter</th>
+                  <td className="border border-gray-200 p-2 w-1/2">
+                    {doctorData?.name || "N/A"}
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
 
           {/* Results Section */}
           <section className="mt-8">
